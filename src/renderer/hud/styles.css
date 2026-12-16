@@ -665,6 +665,108 @@ button > span {
   color: var(--neon-amber);
 }
 
+/* Screen Picker Grid & Cards */
+.screen-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.screen-picker-empty {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 6px 2px;
+}
+
+.screen-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 122, 26, 0.24);
+  background: rgba(7, 3, 1, 0.8);
+  color: var(--text-body);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 160ms ease, background-color 150ms ease, transform 100ms ease;
+}
+
+.screen-card:hover {
+  border-color: rgba(255, 122, 26, 0.72);
+  background: rgba(255, 122, 26, 0.1);
+  box-shadow: 0 0 12px rgba(255, 122, 26, 0.22);
+}
+
+.screen-card:active {
+  transform: scale(0.98);
+}
+
+.screen-card.is-selected {
+  border-color: var(--neon-amber);
+  background: rgba(255, 122, 26, 0.14);
+  box-shadow:
+    inset 0 0 10px rgba(255, 122, 26, 0.2),
+    0 0 14px rgba(255, 122, 26, 0.3);
+}
+
+.screen-thumb-wrap {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--bg-void);
+  border: 1px solid rgba(255, 122, 26, 0.18);
+  display: grid;
+  place-items: center;
+}
+
+.screen-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+.screen-thumb-fallback {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.screen-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
+.screen-card-name {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--neon-core);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.screen-active-badge {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+  padding: 1px 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 122, 26, 0.72);
+  background: rgba(255, 122, 26, 0.22);
+  color: var(--neon-core);
+  text-shadow: 0 0 6px rgba(255, 122, 26, 0.8);
+}
+
 /* Live Step Checklist */
 .steps-list {
   list-style: none;

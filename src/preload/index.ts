@@ -80,6 +80,9 @@ const glenseBridge: GlenseBridge = {
     ipcRenderer.send(IPC_CHANNELS.SET_HUD_EXPANDED, expanded);
   },
 
+  setOverlayDisplay: (displayId: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SET_OVERLAY_DISPLAY, displayId),
+
   quitApp: () => {
     ipcRenderer.send(IPC_CHANNELS.QUIT_APP);
   },

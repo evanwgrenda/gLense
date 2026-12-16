@@ -7,6 +7,7 @@ export interface ScreenCaptureOptions {
   fps?: number;
   maxWidth?: number;
   quality?: number;
+  sourceId?: string | null;
 }
 
 export type ScreenFrameCallback = (base64Jpeg: string) => void;
@@ -36,7 +37,11 @@ export class ScreenCaptureEngine {
     }
 
     const primary =
-      sources.find((s) => /entire screen|screen 1/i.test(s.name)) ?? sources[0];
+      (options.sourceId
+        ? sources.find((s) => s.id === options.sourceId)
+        : undefined) ??
+      sources.find((s) => /entire screen|screen 1/i.test(s.name)) ??
+      sources[0];
 
     const constraints = {
       audio: false,

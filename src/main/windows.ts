@@ -1,9 +1,12 @@
 import { BrowserWindow, screen, session } from 'electron';
 import path from 'node:path';
 
-export const HUD_COLLAPSED_SIZE = { width: 460, height: 100 } as const;
-export const HUD_EXPANDED_SIZE = { width: 460, height: 520 } as const;
+export const HUD_COLLAPSED_SIZE = { width: 492, height: 100 } as const;
+export const HUD_EXPANDED_SIZE = { width: 492, height: 520 } as const;
 const HUD_MARGIN = 20;
+
+let activeOverlayWindow: BrowserWindow | null = null;
+let activeOverlayDisplayId: string | null = null;
 
 const ALLOWED_PERMISSIONS = new Set<string>([
   'media',
@@ -69,20 +72,44 @@ export function createOverlayWindow(): BrowserWindow {
   overlayWin.setIgnoreMouseEvents(true);
   overlayWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 
+  activeOverlayWindow = overlayWin;
+  activeOverlayDisplayId = String(primaryDisplay.id);
+
   const syncBounds = () => {
     if (overlayWin.isDestroyed()) return;
-    const bounds = screen.getPrimaryDisplay().bounds;
-    overlayWin.setBounds(bounds);
+    const targetDisplay = resolveOverlayDisplay(activeOverlayDisplayId);
+    overlayWin.setBounds(targetDisplay.bounds);
   };
 
   screen.on('display-metrics-changed', syncBounds);
   overlayWin.on('closed', () => {
     screen.removeListener('display-metrics-changed', syncBounds);
+    if (activeOverlayWindow === overlayWin) {
+      activeOverlayWindow = null;
+    }
   });
 
   void overlayWin.loadFile(getRendererHtmlPath('overlay'));
 
   return overlayWin;
+}
+
+function resolveOverlayDisplay(displayId: string | null): Electron.Display {
+  if (displayId) {
+    const match = screen
+      .getAllDisplays()
+      .find((d) => String(d.id) === String(displayId));
+    if (match) return match;
+  }
+  return screen.getPrimaryDisplay();
+}
+
+export function moveOverlayToDisplay(displayId: string): void {
+  const targetDisplay = resolveOverlayDisplay(displayId);
+  activeOverlayDisplayId = String(targetDisplay.id);
+  if (activeOverlayWindow && !activeOverlayWindow.isDestroyed()) {
+    activeOverlayWindow.setBounds(targetDisplay.bounds);
+  }
 }
 
 export function createHudWindow(): BrowserWindow {

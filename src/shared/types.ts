@@ -83,6 +83,7 @@ export const IPC_CHANNELS = {
   OVERLAY_LIVE_STATE_UPDATED: 'glense:overlay-live-state-updated',
   TOGGLE_SESSION: 'glense:toggle-session',
   SET_HUD_EXPANDED: 'glense:set-hud-expanded',
+  SET_OVERLAY_DISPLAY: 'glense:set-overlay-display',
   QUIT_APP: 'glense:quit-app',
 } as const;
 
@@ -103,6 +104,7 @@ export interface GlenseBridge {
   onOverlayLiveState(cb: (isLive: boolean) => void): () => void;
   onToggleSession(cb: () => void): () => void;
   setHudExpanded(expanded: boolean): void;
+  setOverlayDisplay(displayId: string): Promise<void>;
   quitApp(): void;
 }
 

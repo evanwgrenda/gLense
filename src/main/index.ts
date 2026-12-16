@@ -28,6 +28,7 @@ import { buildSystemPrompt } from './playbooks';
 import {
   createHudWindow,
   createOverlayWindow,
+  moveOverlayToDisplay,
   resizeHudWindow,
   setupMediaPermissions,
 } from './windows';
@@ -133,7 +134,7 @@ function registerIpcHandlers(): void {
       try {
         const sources = await desktopCapturer.getSources({
           types: ['screen'],
-          thumbnailSize: { width: 320, height: 180 },
+          thumbnailSize: { width: 240, height: 135 },
         });
         return sources.map((source) => ({
           id: source.id,
@@ -212,6 +213,13 @@ function registerIpcHandlers(): void {
           Boolean(isLive)
         );
       }
+    }
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.SET_OVERLAY_DISPLAY,
+    (_event, displayId: string) => {
+      moveOverlayToDisplay(displayId);
     }
   );
 

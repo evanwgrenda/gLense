@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="./docs/screenshots/hud-collapsed.png" alt="gLense collapsed floating HUD pill" width="460" />
+  <img src="./docs/screenshots/hud-collapsed.png" alt="gLense collapsed floating HUD pill" width="492" />
 </p>
 
 ---
@@ -24,7 +24,7 @@
 - **Context-Aware Cloud & Antigravity Coaching**: Automatically detects your active `gcloud` project, region, account, installed Antigravity plugins, and active window domain (`antigravity`, `gcp`, `aistudio`, `firebase`, `general`) to surface live step-by-step checklists and one-click CLI / URL action pills.
 
 <p align="center">
-  <img src="./docs/screenshots/hud-expanded.png" alt="gLense expanded HUD drawer with steps and action pills" width="460" />
+  <img src="./docs/screenshots/hud-expanded.png" alt="gLense expanded HUD drawer with screen picker, steps, and action pills" width="492" />
 </p>
 
 <p align="center">
@@ -39,6 +39,7 @@
 | --- | --- | --- |
 | **Share / ✦ Stop** | `⌥Space` | Starts or stops a full-duplex live voice + screen-sharing session with `gemini-live-duplex-1`. |
 | **Mic** | `🎤` | Mutes or unmutes your microphone while live without stopping screen capture. |
+| **Choose Screen** | Dual-monitor | Opens the **Screen Picker** drawer with live display thumbnails to pick or switch which monitor to share (even mid-session) and automatically moves the click-through neon overlay onto that exact display. |
 | **Kill Screen** | Monitor-slash | Immediately cuts screen capture and stops sending screen frames (and turns off the amber screen-edge glow) while keeping voice live; click again to resume screen sharing. |
 | **Clear Highlights** | `⊗` | Clears all on-screen neon arrows, boxes, pulses, and callout badges immediately. |
 | **Settings / API Key** | Key icon | Opens the Settings drawer to view `.env` / Keychain status, paste/save/clear `GEMINI_API_KEY`, verify the locked `gemini-live-duplex-1` model, or click **`✦ Test Pointer`** to preview live click-through arrows on screen. |

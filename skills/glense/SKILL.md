@@ -39,6 +39,6 @@ Activate this skill when the user wants to clone, set up, configure, launch, bui
 ## Controls & Architecture Constraints
 
 - **Model**: Hard-locked to `gemini-live-duplex-1` (`MODEL_ID` in `src/shared/types.ts`) over `@google/genai` Live Interactions API (`v1beta`).
-- **HUD Controls (`460x100` collapsed / `460x520` expanded)**: `Share` / `✦ Stop` (`⌥Space`), `Mic` mute, `Kill Screen` (stops screen capture & amber edge glow while keeping voice live), `Clear Highlights`, `Settings / API Key` (includes `✦ Test Pointer`), `Expand / Collapse` (Steps, Action Pills, Transcript), and `Close / Quit` (`✕`).
+- **HUD Controls (`492x100` collapsed / `492x520` expanded)**: `Share` / `✦ Stop` (`⌥Space`), `Mic` mute, `Choose Screen` (opens the multi-display Screen Picker with live thumbnails to switch monitors even mid-session and moves the click-through neon overlay onto that display), `Kill Screen` (stops screen capture & amber edge glow while keeping voice live), `Clear Highlights`, `Settings / API Key` (includes `✦ Test Pointer`), `Expand / Collapse` (Steps, Action Pills, Transcript), and `Close / Quit` (`✕`).
 - **Windows**: Always-on-top translucent HUD (`src/renderer/hud`) + click-through fullscreen highlight overlay (`src/renderer/overlay`).
 - **IPC Contract**: Canonical types and `window.glense` bridge live in `src/shared/types.ts`.

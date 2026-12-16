@@ -3,6 +3,7 @@ import {
   ApiKeySource,
   CoachStep,
   ContextDomain,
+  DesktopSourceInfo,
   HighlightTarget,
   LiveSessionState,
   LocalEnvSnapshot,
@@ -46,6 +47,7 @@ class GlenseHudApp {
   private readonly muteBtn = document.getElementById('mute-btn') as HTMLButtonElement;
   private readonly iconMicOn = this.muteBtn.querySelector('.icon-mic-on') as SVGElement;
   private readonly iconMicOff = this.muteBtn.querySelector('.icon-mic-off') as SVGElement;
+  private readonly pickScreenBtn = document.getElementById('pick-screen-btn') as HTMLButtonElement;
   private readonly killScreenBtn = document.getElementById('kill-screen-btn') as HTMLButtonElement;
   private readonly clearHighlightsBtn = document.getElementById(
     'clear-highlights-btn'
@@ -71,6 +73,16 @@ class GlenseHudApp {
   private readonly clearKeyBtn = document.getElementById('clear-key-btn') as HTMLButtonElement;
   private readonly keyFeedback = document.getElementById('key-feedback') as HTMLParagraphElement;
 
+  private readonly screenPickerPanel = document.getElementById(
+    'screen-picker-panel'
+  ) as HTMLElement;
+  private readonly screenPickerGrid = document.getElementById(
+    'screen-picker-grid'
+  ) as HTMLDivElement;
+  private readonly refreshScreensBtn = document.getElementById(
+    'refresh-screens-btn'
+  ) as HTMLButtonElement;
+
   private readonly stepsSection = document.getElementById('steps-section') as HTMLElement;
   private readonly stepsProgress = document.getElementById('steps-progress') as HTMLSpanElement;
   private readonly stepsList = document.getElementById('steps-list') as HTMLUListElement;
@@ -90,9 +102,12 @@ class GlenseHudApp {
   private sessionState: LiveSessionState = 'idle';
   private isExpanded = false;
   private isSettingsOpen = false;
+  private isScreenPickerOpen = false;
   private isMuted = false;
   private isScreenEnabled = true;
   private apiKeyConfigured = false;
+  private availableSources: DesktopSourceInfo[] = [];
+  private selectedSourceId: string | null = null;
 
   private steps: CoachStep[] = [];
   private actionPills: ActionPill[] = [];
@@ -137,6 +152,14 @@ class GlenseHudApp {
 
     this.muteBtn.addEventListener('click', () => {
       this.setMuted(!this.isMuted);
+    });
+
+    this.pickScreenBtn.addEventListener('click', () => {
+      void this.toggleScreenPicker();
+    });
+
+    this.refreshScreensBtn.addEventListener('click', () => {
+      void this.refreshScreens();
     });
 
     this.killScreenBtn.addEventListener('click', () => {
@@ -302,6 +325,127 @@ class GlenseHudApp {
     this.muteBtn.title = muted ? 'Unmute Microphone' : 'Mute Microphone';
     this.iconMicOn.classList.toggle('hidden', muted);
     this.iconMicOff.classList.toggle('hidden', !muted);
+  }
+
+  private async toggleScreenPicker(): Promise<void> {
+    this.isScreenPickerOpen = !this.isScreenPickerOpen;
+    this.screenPickerPanel.classList.toggle('hidden', !this.isScreenPickerOpen);
+    this.pickScreenBtn.classList.toggle('is-active', this.isScreenPickerOpen);
+    this.pickScreenBtn.setAttribute('aria-pressed', String(this.isScreenPickerOpen));
+
+    if (this.isScreenPickerOpen) {
+      this.setExpanded(true);
+      await this.refreshScreens();
+    }
+  }
+
+  private async refreshScreens(): Promise<void> {
+    this.screenPickerGrid.replaceChildren();
+    const loading = document.createElement('div');
+    loading.className = 'screen-picker-empty';
+    loading.textContent = 'Scanning connected displays…';
+    this.screenPickerGrid.append(loading);
+
+    try {
+      const sources = await window.glense.getDesktopSources();
+      this.availableSources = Array.isArray(sources) ? sources : [];
+      const currentFromController = this.controller.getSelectedSourceId();
+      if (currentFromController) {
+        this.selectedSourceId = currentFromController;
+      } else if (
+        this.availableSources.length > 0 &&
+        (!this.selectedSourceId ||
+          !this.availableSources.some((s) => s.id === this.selectedSourceId))
+      ) {
+        this.selectedSourceId = this.availableSources[0].id;
+      }
+      this.renderScreenPicker();
+    } catch {
+      this.screenPickerGrid.replaceChildren();
+      const errEl = document.createElement('div');
+      errEl.className = 'screen-picker-empty';
+      errEl.textContent =
+        'Could not list displays. Check macOS Screen Recording permission in System Settings.';
+      this.screenPickerGrid.append(errEl);
+    }
+  }
+
+  private renderScreenPicker(): void {
+    this.screenPickerGrid.replaceChildren();
+
+    if (this.availableSources.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'screen-picker-empty';
+      empty.textContent = 'No displays detected. Click Refresh to re-scan.';
+      this.screenPickerGrid.append(empty);
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    for (const source of this.availableSources) {
+      const isSelected = source.id === this.selectedSourceId;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `screen-card no-drag${isSelected ? ' is-selected' : ''}`;
+      card.title = `Share ${source.name}`;
+
+      const thumbWrap = document.createElement('div');
+      thumbWrap.className = 'screen-thumb-wrap';
+
+      if (source.thumbnailDataUrl) {
+        const img = document.createElement('img');
+        img.className = 'screen-thumb';
+        img.src = source.thumbnailDataUrl;
+        img.alt = source.name;
+        thumbWrap.append(img);
+      } else {
+        const fallback = document.createElement('span');
+        fallback.className = 'screen-thumb-fallback';
+        fallback.textContent = source.name;
+        thumbWrap.append(fallback);
+      }
+
+      const footer = document.createElement('div');
+      footer.className = 'screen-card-footer';
+
+      const name = document.createElement('span');
+      name.className = 'screen-card-name';
+      name.textContent = source.name;
+      footer.append(name);
+
+      if (isSelected) {
+        const badge = document.createElement('span');
+        badge.className = 'screen-active-badge';
+        badge.textContent = 'Active';
+        footer.append(badge);
+      }
+
+      card.append(thumbWrap, footer);
+
+      card.addEventListener('click', () => {
+        void this.selectScreen(source);
+      });
+
+      fragment.append(card);
+    }
+
+    this.screenPickerGrid.append(fragment);
+  }
+
+  private async selectScreen(source: DesktopSourceInfo): Promise<void> {
+    this.selectedSourceId = source.id;
+    this.renderScreenPicker();
+
+    try {
+      await this.controller.setSelectedSource(source.id);
+      if (source.displayId) {
+        await window.glense.setOverlayDisplay(source.displayId);
+      }
+      this.hideBanner();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.showBanner(`Could not switch display: ${msg}`);
+    }
   }
 
   private toggleSettings(): void {

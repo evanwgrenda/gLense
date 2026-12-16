@@ -49,6 +49,7 @@ export class GlenseLiveController {
   private state: LiveSessionState = 'idle';
   private muted = false;
   private screenEnabled = true;
+  private selectedSourceId: string | null = null;
   private lastInputLevel = 0;
   private lastEnv: LocalEnvSnapshot | null = null;
   private transcriptRoles = new Map<string, 'user' | 'model'>();
@@ -73,6 +74,17 @@ export class GlenseLiveController {
 
   isScreenEnabled(): boolean {
     return this.screenEnabled;
+  }
+
+  getSelectedSourceId(): string | null {
+    return this.selectedSourceId;
+  }
+
+  async setSelectedSource(sourceId: string | null): Promise<void> {
+    this.selectedSourceId = sourceId;
+    if (this.state === 'live' && this.conn && this.screenEnabled) {
+      await this.startScreenCapture(this.sessionEpoch);
+    }
   }
 
   async setScreenEnabled(enabled: boolean): Promise<void> {
@@ -245,7 +257,12 @@ export class GlenseLiveController {
             // Socket may have closed mid-frame
           });
       },
-      { fps: 1, maxWidth: 1280, quality: 0.72 }
+      {
+        fps: 1,
+        maxWidth: 1280,
+        quality: 0.72,
+        sourceId: this.selectedSourceId,
+      }
     );
 
     if (epoch !== this.sessionEpoch || !this.screenEnabled) {
