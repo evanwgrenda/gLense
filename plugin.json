@@ -1,0 +1,21 @@
+{
+  "name": "neon-glense",
+  "displayName": "gLense",
+  "version": "0.1.0",
+  "description": "Always-on-top Gemini Live voice and screen-sharing coach for Antigravity, Google Cloud Console, AI Studio, and Firebase (powered by gemini-live-duplex-1).",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Evan Grenda",
+    "url": "https://github.com/evanwgrenda"
+  },
+  "homepage": "https://github.com/evanwgrenda/gLense",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/evanwgrenda/gLense.git"
+  },
+  "suggestedPrompts": [
+    "Launch gLense and coach me through my active Antigravity or GCP Console screen",
+    "Set up gLense with my GEMINI_API_KEY and verify screen-capture permissions",
+    "Typecheck and build the gLense Electron desktop app"
+  ]
+}

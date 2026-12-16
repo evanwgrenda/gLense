@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';"
+    />
+    <title>Glense Overlay</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="overlay-root" class="overlay-root" data-live="false">
+      <!-- Subtle Warm-Amber Perimeter Glow when Screen Capture is Live -->
+      <div id="live-perimeter" class="live-perimeter" aria-hidden="true"></div>
+
+      <!-- Tiny Top-Center Live Filament Pill -->
+      <div id="live-pill" class="live-pill" aria-hidden="true">
+        <span class="live-pill-spark">✦</span>
+        <span class="live-pill-text">GLENSE LIVE</span>
+        <span class="live-pill-sep">·</span>
+        <span class="live-pill-shortcut">⌥Space to stop</span>
+      </div>
+
+      <!-- Highlight Targets Layer -->
+      <div id="highlights-layer" class="highlights-layer" aria-hidden="true"></div>
+    </div>
+
+    <script src="./index.js"></script>
+  </body>
+</html>

@@ -1,0 +1,34 @@
+# Progressive Context Disclosure Index
+# Agents: Read THIS file first, then open ONLY the .md files needed for your task.
+# Keep descriptions crisp (1 line each) and prune stale entries as the project evolves.
+
+version: 1
+project: "neon-glense"
+title: "Glense"
+summary: "Always-on-top Electron Gemini Live voice & screen-sharing coach for Antigravity, GCP, AI Studio, and Firebase (gemini-live-duplex-1)"
+updated: "2026-12-16"
+
+categories:
+  architecture:
+    description: "System design, core modules, IPC contract, and external integrations."
+    files:
+      - path: architecture/overview.md
+        summary: "Electron main/preload/HUD/overlay architecture, esbuild pipeline, and gemini-live-duplex-1 contract."
+
+  decisions:
+    description: "Architectural decision records (ADRs) explaining why choices were made."
+    files:
+      - path: decisions/log.md
+        summary: "Dated design trade-offs, constraints, and rejected alternatives."
+
+  operations:
+    description: "Local dev, environment/secrets, testing, validation, and deployment."
+    files:
+      - path: operations/runbook.md
+        summary: "Exact commands to hydrate .env, build, typecheck, and launch Glense."
+
+  gotchas:
+    description: "Non-obvious pitfalls, platform quirks, and hard/soft edges observed."
+    files:
+      - path: gotchas/edges.md
+        summary: "macOS screen-capture permissions, click-through overlay quirks, and Secret Manager version notes."
