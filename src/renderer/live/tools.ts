@@ -174,7 +174,18 @@ export class GlenseToolExecutor {
           createdAt: Date.now(),
         };
 
-        this.highlights = [...this.highlights, target].slice(-MAX_ACTIVE_HIGHLIGHTS);
+        const targetCx = style === 'box' ? target.x + target.w / 2 : target.x;
+        const targetCy = style === 'box' ? target.y + target.h / 2 : target.y;
+
+        // Deduplicate/replace nearby highlights so box + arrow never stack on the same button
+        const filtered = this.highlights.filter((existing) => {
+          const exCx = existing.style === 'box' ? existing.x + existing.w / 2 : existing.x;
+          const exCy = existing.style === 'box' ? existing.y + existing.h / 2 : existing.y;
+          const dist = Math.hypot(targetCx - exCx, targetCy - exCy);
+          return dist > 140;
+        });
+
+        this.highlights = [...filtered, target].slice(-MAX_ACTIVE_HIGHLIGHTS);
         this.callbacks.onHighlights([...this.highlights]);
 
         return {
