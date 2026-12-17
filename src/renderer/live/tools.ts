@@ -17,7 +17,6 @@ export interface InteractionFunctionTool {
   type: 'function';
   name: string;
   description: string;
-  behavior: 'non_blocking';
   parameters: Record<string, unknown>;
 }
 
@@ -48,7 +47,6 @@ export const GLENSE_TOOLS: GlenseInteractionTool[] = [
     type: 'function',
     name: 'highlight_target',
     description: 'Draw overlay callout at normalized 0..1000 screen coords.',
-    behavior: 'non_blocking',
     parameters: {
       type: 'object',
       properties: {
@@ -66,14 +64,12 @@ export const GLENSE_TOOLS: GlenseInteractionTool[] = [
     type: 'function',
     name: 'clear_highlights',
     description: 'Clear all overlay callouts.',
-    behavior: 'non_blocking',
     parameters: { type: 'object', properties: {} },
   },
   {
     type: 'function',
     name: 'set_steps',
     description: 'Set HUD step checklist.',
-    behavior: 'non_blocking',
     parameters: {
       type: 'object',
       properties: {
@@ -97,7 +93,6 @@ export const GLENSE_TOOLS: GlenseInteractionTool[] = [
     type: 'function',
     name: 'complete_step',
     description: 'Mark checklist step done by 0-based index.',
-    behavior: 'non_blocking',
     parameters: {
       type: 'object',
       properties: {
@@ -110,7 +105,6 @@ export const GLENSE_TOOLS: GlenseInteractionTool[] = [
     type: 'function',
     name: 'offer_action_pill',
     description: 'Show one-click Copy CLI or Open URL pill in HUD.',
-    behavior: 'non_blocking',
     parameters: {
       type: 'object',
       properties: {
