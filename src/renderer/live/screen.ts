@@ -8,15 +8,27 @@ export interface ScreenCaptureOptions {
   maxWidth?: number;
   quality?: number;
   sourceId?: string | null;
+  /** Minimum fraction of sampled thumbnail pixels that must differ to trigger a frame send (0..1). */
+  diffRatioThreshold?: number;
+  /** Force a keepalive frame after this many ms even if screen is static. */
+  keepaliveMs?: number;
 }
 
 export type ScreenFrameCallback = (base64Jpeg: string) => void;
+
+const DIFF_W = 48;
+const DIFF_H = 27;
+const PIXEL_LUMA_DELTA = 12;
 
 export class ScreenCaptureEngine {
   private stream: MediaStream | null = null;
   private video: HTMLVideoElement | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
+  private diffCanvas: HTMLCanvasElement | null = null;
+  private diffCtx: CanvasRenderingContext2D | null = null;
+  private prevLuma: Uint8Array | null = null;
+  private lastSentAt = 0;
   private timer: number | null = null;
 
   async start(
@@ -28,6 +40,8 @@ export class ScreenCaptureEngine {
     const fps = options.fps ?? 1;
     const maxWidth = options.maxWidth ?? 1280;
     const quality = options.quality ?? 0.72;
+    const diffRatioThreshold = options.diffRatioThreshold ?? 0.006;
+    const keepaliveMs = options.keepaliveMs ?? 12000;
 
     const sources = await window.glense.getDesktopSources();
     if (!sources || sources.length === 0) {
@@ -93,11 +107,74 @@ export class ScreenCaptureEngine {
     this.canvas = canvas;
     this.ctx = ctx;
 
+    const diffCanvas = document.createElement('canvas');
+    diffCanvas.width = DIFF_W;
+    diffCanvas.height = DIFF_H;
+    const diffCtx = diffCanvas.getContext('2d', {
+      alpha: false,
+      willReadFrequently: true,
+    });
+    this.diffCanvas = diffCanvas;
+    this.diffCtx = diffCtx;
+    this.prevLuma = null;
+    this.lastSentAt = 0;
+
+    const totalSamples = DIFF_W * DIFF_H;
+    const changedPixelsNeeded = Math.max(
+      1,
+      Math.round(totalSamples * diffRatioThreshold)
+    );
+
+    const hasVisualChange = (now: number): boolean => {
+      if (!this.video || !this.diffCtx) return true;
+      this.diffCtx.drawImage(this.video, 0, 0, DIFF_W, DIFF_H);
+      const rgba = this.diffCtx.getImageData(0, 0, DIFF_W, DIFF_H).data;
+
+      if (!this.prevLuma) {
+        const luma = new Uint8Array(totalSamples);
+        for (let i = 0, p = 0; i < totalSamples; i++, p += 4) {
+          luma[i] = (rgba[p] * 77 + rgba[p + 1] * 150 + rgba[p + 2] * 29) >> 8;
+        }
+        this.prevLuma = luma;
+        return true;
+      }
+
+      const prev = this.prevLuma;
+      const keepaliveDue = keepaliveMs > 0 && now - this.lastSentAt >= keepaliveMs;
+      let changed = 0;
+
+      // First pass: check if enough sampled pixels changed
+      if (!keepaliveDue) {
+        for (let i = 0, p = 0; i < totalSamples; i++, p += 4) {
+          const cur =
+            (rgba[p] * 77 + rgba[p + 1] * 150 + rgba[p + 2] * 29) >> 8;
+          if (Math.abs(cur - prev[i]) >= PIXEL_LUMA_DELTA) {
+            changed += 1;
+            if (changed >= changedPixelsNeeded) break;
+          }
+        }
+        if (changed < changedPixelsNeeded) {
+          return false;
+        }
+      }
+
+      // Commit updated luma snapshot for the frame we are about to send
+      for (let i = 0, p = 0; i < totalSamples; i++, p += 4) {
+        prev[i] = (rgba[p] * 77 + rgba[p + 1] * 150 + rgba[p + 2] * 29) >> 8;
+      }
+      return true;
+    };
+
     const captureFrame = () => {
       if (!this.video || !this.canvas || !this.ctx) return;
       const vw = this.video.videoWidth;
       const vh = this.video.videoHeight;
       if (!vw || !vh) return;
+
+      const now = Date.now();
+      if (!hasVisualChange(now)) {
+        return;
+      }
 
       const scale = vw > maxWidth ? maxWidth / vw : 1;
       const targetW = Math.max(1, Math.round(vw * scale));
@@ -112,6 +189,7 @@ export class ScreenCaptureEngine {
       const dataUrl = this.canvas.toDataURL('image/jpeg', quality);
       const commaIdx = dataUrl.indexOf(',');
       if (commaIdx !== -1) {
+        this.lastSentAt = now;
         onFrame(dataUrl.slice(commaIdx + 1));
       }
     };
@@ -148,5 +226,9 @@ export class ScreenCaptureEngine {
 
     this.ctx = null;
     this.canvas = null;
+    this.diffCtx = null;
+    this.diffCanvas = null;
+    this.prevLuma = null;
+    this.lastSentAt = 0;
   }
 }
