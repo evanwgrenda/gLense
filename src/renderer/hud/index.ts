@@ -710,12 +710,29 @@ class GlenseHudApp {
   }
 
   private handleTranscript(role: 'user' | 'model', text: string): void {
-    const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!text || !text.trim()) return;
 
     const last = this.transcript[this.transcript.length - 1];
-    if (last && last.role === role && trimmed.startsWith(last.text)) {
-      last.text = trimmed;
+    const trimmed = text.trim();
+
+    if (last && last.role === role) {
+      // Handle cumulative transcript updates if the API ever sends full prefixes
+      if (trimmed.startsWith(last.text)) {
+        last.text = trimmed;
+      } else if (/[.!?]["')\]]*$/.test(last.text) && /^[A-Z0-9"'(]/.test(trimmed)) {
+        // Start a fresh entry for the next complete sentence from the same speaker
+        this.transcript.push({ role, text: trimmed });
+        if (this.transcript.length > MAX_TRANSCRIPT_ITEMS) {
+          this.transcript.shift();
+        }
+      } else {
+        // Coalesce incremental word/token deltas cleanly into the current sentence
+        const needsSpace =
+          last.text.length > 0 &&
+          !/[\s\-/'("]$/.test(last.text) &&
+          !/^[\s.,!?;:)'"\]]/.test(text);
+        last.text = `${last.text}${needsSpace ? ' ' : ''}${trimmed}`.replace(/\s+/g, ' ');
+      }
     } else {
       this.transcript.push({ role, text: trimmed });
       if (this.transcript.length > MAX_TRANSCRIPT_ITEMS) {
