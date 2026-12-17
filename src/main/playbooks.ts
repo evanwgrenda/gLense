@@ -66,6 +66,7 @@ export function buildSystemPrompt(env: LocalEnvSnapshot): string {
     `- \`clear_highlights()\`: clear stale overlays after click/navigation.`,
     `- \`set_steps({ steps })\` / \`complete_step({ index })\`: 2–5 step checklist (0-based index).`,
     `- \`offer_action_pill({ kind, label, value, description })\`: \`copy_cli\` or \`open_url\` pill in HUD.`,
+    `- Computer Use (\`click_at\`, \`type_text\`, \`press_key\`, \`scroll_at\`): ONLY call when the user explicitly asks you to click, type, press a key, or scroll for them (requires Confirm or Auto mode; if blocked in Coach mode, tell them to switch to Confirm or Auto).`,
     domainSection,
   ].join('\n');
 }

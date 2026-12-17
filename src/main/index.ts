@@ -12,10 +12,16 @@ import {
 } from 'electron';
 import {
   IPC_CHANNELS,
+  type ComputerAction,
   type DesktopSourceInfo,
   type HighlightTarget,
   type LocalEnvSnapshot,
 } from '../shared/types';
+import {
+  checkAccessibilityPermission,
+  openAccessibilitySettings,
+  runComputerAction,
+} from './computerUse';
 import {
   clearApiKey,
   getApiKey,
@@ -223,6 +229,24 @@ function registerIpcHandlers(): void {
     }
   );
 
+  ipcMain.handle(
+    IPC_CHANNELS.CHECK_ACCESSIBILITY,
+    (_event, prompt?: boolean) => {
+      return checkAccessibilityPermission(Boolean(prompt));
+    }
+  );
+
+  ipcMain.handle(IPC_CHANNELS.OPEN_ACCESSIBILITY_SETTINGS, () => {
+    return openAccessibilitySettings();
+  });
+
+  ipcMain.handle(
+    IPC_CHANNELS.RUN_COMPUTER_ACTION,
+    (_event, action: ComputerAction) => {
+      return runComputerAction(action);
+    }
+  );
+
   ipcMain.on(IPC_CHANNELS.SET_HUD_EXPANDED, (_event, expanded: boolean) => {
     if (hudWindow && !hudWindow.isDestroyed()) {
       resizeHudWindow(hudWindow, Boolean(expanded));
@@ -238,6 +262,11 @@ function registerShortcuts(): void {
   try {
     globalShortcut.register('Alt+Space', () => {
       triggerToggleSession();
+    });
+    globalShortcut.register('Alt+Escape', () => {
+      if (hudWindow && !hudWindow.isDestroyed()) {
+        hudWindow.webContents.send(IPC_CHANNELS.EMERGENCY_STOP_COMPUTER_USE);
+      }
     });
   } catch {
     // Ignore shortcut registration failures

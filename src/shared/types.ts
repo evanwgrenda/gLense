@@ -59,6 +59,54 @@ export interface ApiKeyStatus {
   source: ApiKeySource;
 }
 
+export type ComputerUseMode = 'coach' | 'confirm' | 'auto';
+
+export type ComputerAction =
+  | {
+      kind: 'click';
+      /** Normalized 0..1000 x coordinate on active shared display */
+      x: number;
+      /** Normalized 0..1000 y coordinate on active shared display */
+      y: number;
+      button?: 'left' | 'right';
+      clicks?: 1 | 2;
+      label?: string;
+    }
+  | {
+      kind: 'type';
+      text: string;
+      label?: string;
+    }
+  | {
+      kind: 'key';
+      key: string;
+      modifiers?: Array<'cmd' | 'shift' | 'alt' | 'ctrl'>;
+      label?: string;
+    }
+  | {
+      kind: 'scroll';
+      x: number;
+      y: number;
+      deltaY: number;
+      deltaX?: number;
+      label?: string;
+    };
+
+export interface PendingComputerAction {
+  id: string;
+  callId?: string;
+  toolName: string;
+  action: ComputerAction;
+  summary: string;
+  createdAt: number;
+}
+
+export interface ComputerActionResult {
+  ok: boolean;
+  error?: string;
+  needsAccessibility?: boolean;
+}
+
 export interface DesktopSourceInfo {
   id: string;
   name: string;
@@ -82,6 +130,10 @@ export const IPC_CHANNELS = {
   OVERLAY_HIGHLIGHTS_UPDATED: 'glense:overlay-highlights-updated',
   OVERLAY_LIVE_STATE_UPDATED: 'glense:overlay-live-state-updated',
   TOGGLE_SESSION: 'glense:toggle-session',
+  EMERGENCY_STOP_COMPUTER_USE: 'glense:emergency-stop-computer-use',
+  CHECK_ACCESSIBILITY: 'glense:check-accessibility',
+  OPEN_ACCESSIBILITY_SETTINGS: 'glense:open-accessibility-settings',
+  RUN_COMPUTER_ACTION: 'glense:run-computer-action',
   SET_HUD_EXPANDED: 'glense:set-hud-expanded',
   SET_OVERLAY_DISPLAY: 'glense:set-overlay-display',
   QUIT_APP: 'glense:quit-app',
@@ -103,6 +155,10 @@ export interface GlenseBridge {
   onOverlayHighlights(cb: (items: HighlightTarget[]) => void): () => void;
   onOverlayLiveState(cb: (isLive: boolean) => void): () => void;
   onToggleSession(cb: () => void): () => void;
+  onEmergencyStopComputerUse(cb: () => void): () => void;
+  checkAccessibility(prompt?: boolean): Promise<boolean>;
+  openAccessibilitySettings(): Promise<boolean>;
+  runComputerAction(action: ComputerAction): Promise<ComputerActionResult>;
   setHudExpanded(expanded: boolean): void;
   setOverlayDisplay(displayId: string): Promise<void>;
   quitApp(): void;

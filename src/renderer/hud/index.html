@@ -62,6 +62,15 @@
               <span class="context-dot" aria-hidden="true"></span>
               <span id="context-domain">Desktop</span>
             </span>
+            <button
+              id="cu-pill-badge"
+              class="cu-pill-badge no-drag"
+              type="button"
+              data-mode="coach"
+              title="Computer Use Mode: Coach (click to cycle Coach / Confirm / Auto; ⌥Esc emergency stop)"
+            >
+              COACH
+            </button>
             <span class="project-chip hidden" id="project-chip" title="Active gcloud project"></span>
           </div>
         </div>
@@ -184,6 +193,40 @@
 
       <!-- Expandable Drawer -->
       <main id="hud-drawer" class="hud-drawer hidden no-drag">
+        <!-- Pending Computer Use Action Confirmation Card -->
+        <section id="pending-action-section" class="drawer-section pending-action-section hidden">
+          <div class="section-header">
+            <span class="section-title">✦ APPROVE ACTION</span>
+            <span class="shortcut-hint">⌥Esc Stop</span>
+          </div>
+          <p id="pending-action-summary" class="pending-action-summary"></p>
+          <div class="pending-action-buttons">
+            <button id="approve-action-btn" class="amber-btn no-drag" type="button">✦ Approve</button>
+            <button id="reject-action-btn" class="ghost-btn no-drag" type="button">Skip</button>
+          </div>
+        </section>
+
+        <!-- Computer Use Mode Bar -->
+        <section id="cu-mode-section" class="drawer-section cu-mode-section">
+          <div class="section-header">
+            <span class="section-title">✦ COMPUTER USE</span>
+            <button id="cu-access-btn" class="text-link-btn hidden no-drag" type="button" title="Open macOS Accessibility Settings">
+              Grant Access
+            </button>
+          </div>
+          <div class="cu-mode-group" role="radiogroup" aria-label="Computer Use Mode">
+            <button class="cu-seg-btn is-active no-drag" type="button" data-cu-mode="coach" title="Visual pointer only — never touches mouse or keyboard">
+              Coach
+            </button>
+            <button class="cu-seg-btn no-drag" type="button" data-cu-mode="confirm" title="Highlights target and waits for your Approve click before acting">
+              Confirm
+            </button>
+            <button class="cu-seg-btn no-drag" type="button" data-cu-mode="auto" title="Executes clicks, typing, keys, and scroll directly (⌥Esc emergency stop)">
+              Auto
+            </button>
+          </div>
+        </section>
+
         <!-- In-App API Key Settings Panel -->
         <section id="settings-panel" class="drawer-section settings-panel hidden">
           <div class="section-header">

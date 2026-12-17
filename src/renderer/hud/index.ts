@@ -2,12 +2,14 @@ import {
   ActionPill,
   ApiKeySource,
   CoachStep,
+  ComputerUseMode,
   ContextDomain,
   DesktopSourceInfo,
   HighlightTarget,
   LiveSessionState,
   LocalEnvSnapshot,
   MODEL_ID,
+  PendingComputerAction,
 } from '../../shared/types';
 import { GlenseLiveController } from '../live/controller';
 
@@ -42,6 +44,7 @@ class GlenseHudApp {
   private readonly stateChip = document.getElementById('state-chip') as HTMLSpanElement;
   private readonly contextDomain = document.getElementById('context-domain') as HTMLSpanElement;
   private readonly contextBadge = document.getElementById('context-badge') as HTMLSpanElement;
+  private readonly cuPillBadge = document.getElementById('cu-pill-badge') as HTMLButtonElement;
   private readonly projectChip = document.getElementById('project-chip') as HTMLSpanElement;
 
   private readonly muteBtn = document.getElementById('mute-btn') as HTMLButtonElement;
@@ -62,6 +65,20 @@ class GlenseHudApp {
   ) as HTMLSpanElement;
 
   private readonly drawer = document.getElementById('hud-drawer') as HTMLElement;
+  private readonly pendingActionSection = document.getElementById(
+    'pending-action-section'
+  ) as HTMLElement;
+  private readonly pendingActionSummary = document.getElementById(
+    'pending-action-summary'
+  ) as HTMLParagraphElement;
+  private readonly approveActionBtn = document.getElementById(
+    'approve-action-btn'
+  ) as HTMLButtonElement;
+  private readonly rejectActionBtn = document.getElementById(
+    'reject-action-btn'
+  ) as HTMLButtonElement;
+  private readonly cuAccessBtn = document.getElementById('cu-access-btn') as HTMLButtonElement;
+  private readonly cuSegBtns: HTMLButtonElement[];
   private readonly settingsPanel = document.getElementById('settings-panel') as HTMLElement;
   private readonly keySourceBadge = document.getElementById('key-source-badge') as HTMLSpanElement;
   private readonly modelBadge = document.getElementById('model-badge') as HTMLSpanElement;
@@ -121,9 +138,13 @@ class GlenseHudApp {
   private rafId: number | null = null;
   private testPointerTimer: number | null = null;
   private unsubscribeToggle: (() => void) | null = null;
+  private unsubscribeEmergencyStop: (() => void) | null = null;
+  private pendingAction: PendingComputerAction | null = null;
+  private computerUseMode: ComputerUseMode = 'coach';
 
   constructor() {
     this.waveBars = Array.from(document.querySelectorAll<HTMLSpanElement>('#waveform .wave-bar'));
+    this.cuSegBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cu-mode]'));
     this.modelBadge.textContent = MODEL_ID;
 
     this.controller = new GlenseLiveController({
@@ -138,6 +159,9 @@ class GlenseHudApp {
       onSteps: (steps) => this.handleSteps(steps),
       onActionPill: (pill) => this.handleActionPill(pill),
       onContextUpdate: (env) => this.handleContextUpdate(env),
+      onPendingAction: (pending) => this.handlePendingAction(pending),
+      onComputerUseModeChange: (mode) => this.syncComputerUseUi(mode),
+      onComputerActionNotice: (msg) => this.showBanner(msg),
     });
 
     this.bindEvents();
@@ -202,8 +226,43 @@ class GlenseHudApp {
       this.renderActionPills();
     });
 
+    this.cuPillBadge.addEventListener('click', () => {
+      const order: ComputerUseMode[] = ['coach', 'confirm', 'auto'];
+      const next = order[(order.indexOf(this.computerUseMode) + 1) % order.length];
+      void this.selectComputerUseMode(next);
+    });
+
+    for (const btn of this.cuSegBtns) {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.cuMode as ComputerUseMode | undefined;
+        if (mode === 'coach' || mode === 'confirm' || mode === 'auto') {
+          void this.selectComputerUseMode(mode);
+        }
+      });
+    }
+
+    this.approveActionBtn.addEventListener('click', () => {
+      if (this.pendingAction) {
+        this.controller.approvePendingAction(this.pendingAction.id);
+      }
+    });
+
+    this.rejectActionBtn.addEventListener('click', () => {
+      if (this.pendingAction) {
+        this.controller.rejectPendingAction(this.pendingAction.id);
+      }
+    });
+
+    this.cuAccessBtn.addEventListener('click', () => {
+      void window.glense.openAccessibilitySettings();
+    });
+
     this.unsubscribeToggle = window.glense.onToggleSession(() => {
       void this.toggleSession();
+    });
+
+    this.unsubscribeEmergencyStop = window.glense.onEmergencyStopComputerUse(() => {
+      this.controller.emergencyStopComputerUse();
     });
 
     window.addEventListener('beforeunload', () => {
@@ -212,6 +271,9 @@ class GlenseHudApp {
       }
       if (this.unsubscribeToggle) {
         this.unsubscribeToggle();
+      }
+      if (this.unsubscribeEmergencyStop) {
+        this.unsubscribeEmergencyStop();
       }
     });
   }
@@ -795,6 +857,42 @@ class GlenseHudApp {
     this.apiKeyInput.value = '';
     this.showKeyFeedback('Cleared saved Keychain key.', false);
     await this.refreshApiKeyStatus();
+  }
+
+  private async selectComputerUseMode(mode: ComputerUseMode): Promise<void> {
+    this.controller.setComputerUseMode(mode);
+    if (mode !== 'coach') {
+      const trusted = await window.glense.checkAccessibility(false);
+      this.cuAccessBtn.classList.toggle('hidden', trusted);
+      if (!trusted) {
+        this.showBanner('Grant macOS Accessibility permission to allow Computer Use.');
+        this.setExpanded(true);
+      }
+    } else {
+      this.cuAccessBtn.classList.add('hidden');
+    }
+  }
+
+  private syncComputerUseUi(mode: ComputerUseMode): void {
+    this.computerUseMode = mode;
+    this.cuPillBadge.dataset.mode = mode;
+    this.cuPillBadge.textContent = mode.toUpperCase();
+    for (const btn of this.cuSegBtns) {
+      btn.classList.toggle('is-active', btn.dataset.cuMode === mode);
+    }
+  }
+
+  private handlePendingAction(pending: PendingComputerAction | null): void {
+    this.pendingAction = pending;
+    if (!pending) {
+      this.pendingActionSection.classList.add('hidden');
+      this.pendingActionSummary.textContent = '';
+      return;
+    }
+
+    this.pendingActionSummary.textContent = pending.summary;
+    this.pendingActionSection.classList.remove('hidden');
+    this.setExpanded(true);
   }
 
   private showKeyFeedback(message: string, isError: boolean): void {

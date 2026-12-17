@@ -1,4 +1,5 @@
 import * as esbuild from 'esbuild';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -84,6 +85,24 @@ async function build() {
     const workletDestDir = path.join(distDir, 'renderer/live');
     ensureDir(workletDestDir);
     fs.copyFileSync(workletSrc, path.join(workletDestDir, 'pcm-worklet.js'));
+  }
+
+  // Compile lightweight native macOS CGEvent helper (incremental: skip if up-to-date)
+  if (process.platform === 'darwin') {
+    const swiftSrc = path.join(__dirname, 'scripts/macos-input.swift');
+    const binDir = path.join(distDir, 'bin');
+    const binOut = path.join(binDir, 'glense-input');
+    if (fs.existsSync(swiftSrc)) {
+      ensureDir(binDir);
+      const needsCompile =
+        !fs.existsSync(binOut) ||
+        fs.statSync(swiftSrc).mtimeMs > fs.statSync(binOut).mtimeMs;
+      if (needsCompile) {
+        execFileSync('swiftc', ['-O', swiftSrc, '-o', binOut], {
+          stdio: 'inherit',
+        });
+      }
+    }
   }
 
   console.log('Built Glense -> dist/');

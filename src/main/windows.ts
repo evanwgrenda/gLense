@@ -112,6 +112,10 @@ export function moveOverlayToDisplay(displayId: string): void {
   }
 }
 
+export function getActiveOverlayDisplayBounds(): Electron.Rectangle {
+  return resolveOverlayDisplay(activeOverlayDisplayId).bounds;
+}
+
 export function createHudWindow(): BrowserWindow {
   const { workArea } = screen.getPrimaryDisplay();
   const x = workArea.x + workArea.width - HUD_COLLAPSED_SIZE.width - HUD_MARGIN;

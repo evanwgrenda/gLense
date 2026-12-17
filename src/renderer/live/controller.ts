@@ -3,13 +3,21 @@ import {
   MODEL_ID,
   type ActionPill,
   type CoachStep,
+  type ComputerAction,
+  type ComputerUseMode,
   type HighlightTarget,
   type LiveSessionState,
   type LocalEnvSnapshot,
+  type PendingComputerAction,
 } from '../../shared/types';
 import { LiveAudioEngine } from './audio';
 import { ScreenCaptureEngine } from './screen';
-import { GLENSE_TOOLS, GlenseToolExecutor } from './tools';
+import {
+  COMPUTER_USE_TOOL_NAMES,
+  GLENSE_TOOLS,
+  GlenseToolExecutor,
+  parseComputerActionCall,
+} from './tools';
 
 export interface LiveCallbacks {
   onStateChange: (state: LiveSessionState, detail?: string) => void;
@@ -20,6 +28,9 @@ export interface LiveCallbacks {
   onSteps: (steps: CoachStep[]) => void;
   onActionPill: (pill: ActionPill) => void;
   onContextUpdate: (env: LocalEnvSnapshot) => void;
+  onPendingAction?: (pending: PendingComputerAction | null) => void;
+  onComputerUseModeChange?: (mode: ComputerUseMode) => void;
+  onComputerActionNotice?: (message: string, isError?: boolean) => void;
 }
 
 type LiveInteractionConn = Awaited<
@@ -50,6 +61,10 @@ export class GlenseLiveController {
   private muted = false;
   private screenEnabled = true;
   private selectedSourceId: string | null = null;
+  private computerUseMode: ComputerUseMode = 'coach';
+  private pendingAction: PendingComputerAction | null = null;
+  private pendingResolver: ((approved: boolean) => void) | null = null;
+  private actionSeq = 0;
   private lastInputLevel = 0;
   private lastEnv: LocalEnvSnapshot | null = null;
   private transcriptRoles = new Map<string, 'user' | 'model'>();
@@ -78,6 +93,48 @@ export class GlenseLiveController {
 
   getSelectedSourceId(): string | null {
     return this.selectedSourceId;
+  }
+
+  getComputerUseMode(): ComputerUseMode {
+    return this.computerUseMode;
+  }
+
+  setComputerUseMode(mode: ComputerUseMode): void {
+    this.computerUseMode = mode;
+    if (mode === 'coach' && this.pendingResolver) {
+      this.resolvePendingAction(false);
+    }
+    this.callbacks.onComputerUseModeChange?.(mode);
+  }
+
+  approvePendingAction(actionId?: string): void {
+    if (!this.pendingAction) return;
+    if (actionId && this.pendingAction.id !== actionId) return;
+    this.resolvePendingAction(true);
+  }
+
+  rejectPendingAction(actionId?: string): void {
+    if (!this.pendingAction) return;
+    if (actionId && this.pendingAction.id !== actionId) return;
+    this.resolvePendingAction(false);
+  }
+
+  emergencyStopComputerUse(): void {
+    this.resolvePendingAction(false);
+    this.computerUseMode = 'coach';
+    this.callbacks.onComputerUseModeChange?.('coach');
+    this.callbacks.onClearHighlights();
+    this.callbacks.onComputerActionNotice?.('Computer Use stopped — back to Coach mode.');
+  }
+
+  private resolvePendingAction(approved: boolean): void {
+    const resolver = this.pendingResolver;
+    this.pendingResolver = null;
+    this.pendingAction = null;
+    this.callbacks.onPendingAction?.(null);
+    if (resolver) {
+      resolver(approved);
+    }
   }
 
   async setSelectedSource(sourceId: string | null): Promise<void> {
@@ -340,9 +397,18 @@ export class GlenseLiveController {
       }
 
       case 'function_call': {
+        const toolName = ev.name ?? '';
+        if (COMPUTER_USE_TOOL_NAMES.has(toolName)) {
+          void this.handleComputerUseCall(conn, {
+            call_id: ev.call_id,
+            name: toolName,
+            arguments: (ev.arguments ?? {}) as Record<string, unknown>,
+          });
+          break;
+        }
         const resultEvent = this.toolExecutor.handleFunctionCall({
           call_id: ev.call_id,
-          name: ev.name,
+          name: toolName,
           arguments: ev.arguments,
         });
         void conn.send(resultEvent).catch(() => {
@@ -419,7 +485,119 @@ export class GlenseLiveController {
     }
   }
 
+  private async handleComputerUseCall(
+    conn: LiveInteractionConn,
+    call: { call_id?: string; name: string; arguments: Record<string, unknown> }
+  ): Promise<void> {
+    const parsed = parseComputerActionCall(call.name, call.arguments);
+    const sendResult = (result: Record<string, unknown>, isError = false) => {
+      void conn
+        .send({
+          event_type: 'function_result',
+          call_id: call.call_id,
+          name: call.name,
+          is_error: isError,
+          result,
+        })
+        .catch(() => {
+          // Ignore if socket closed
+        });
+    };
+
+    if (!parsed) {
+      sendResult({ error: `Invalid arguments for ${call.name}` }, true);
+      return;
+    }
+
+    const { action, summary } = parsed;
+
+    const previewHighlight = (act: ComputerAction, labelSuffix = '') => {
+      if (act.kind === 'click' || act.kind === 'scroll') {
+        this.callbacks.onHighlights([
+          {
+            id: `cu-${Date.now()}`,
+            x: act.x,
+            y: act.y,
+            w: 60,
+            h: 60,
+            label: `${act.label || summary}${labelSuffix}`.trim(),
+            style: 'arrow',
+            createdAt: Date.now(),
+          },
+        ]);
+      }
+    };
+
+    // 1. Coach mode (default): never touch mouse/keyboard; point visually instead
+    if (this.computerUseMode === 'coach') {
+      previewHighlight(action);
+      this.callbacks.onComputerActionNotice?.(
+        `Blocked "${summary}" — switch mode to Confirm or Auto to allow Computer Use.`
+      );
+      sendResult({
+        ok: false,
+        blocked: true,
+        reason:
+          'Computer Use is currently in Coach mode. Highlighted target visually; ask user to switch gLense to Confirm or Auto mode.',
+      });
+      return;
+    }
+
+    // 2. Confirm mode: highlight target & wait for user Approve / Skip in HUD
+    if (this.computerUseMode === 'confirm') {
+      previewHighlight(action);
+      // Cancel any superseded pending action
+      if (this.pendingResolver) {
+        this.resolvePendingAction(false);
+      }
+      this.actionSeq += 1;
+      const pending: PendingComputerAction = {
+        id: `act-${Date.now()}-${this.actionSeq}`,
+        callId: call.call_id,
+        toolName: call.name,
+        action,
+        summary,
+        createdAt: Date.now(),
+      };
+      this.pendingAction = pending;
+      this.callbacks.onPendingAction?.(pending);
+
+      const approved = await new Promise<boolean>((resolve) => {
+        this.pendingResolver = resolve;
+      });
+
+      if (!approved) {
+        this.callbacks.onClearHighlights();
+        sendResult({ ok: false, cancelledByUser: true });
+        return;
+      }
+    } else {
+      // 3. Autopilot mode: show brief visual indicator before executing
+      previewHighlight(action);
+    }
+
+    const execResult = await window.glense.runComputerAction(action);
+    if (execResult.ok) {
+      this.callbacks.onComputerActionNotice?.(`✦ Executed: ${summary}`, false);
+      sendResult({ ok: true, executed: true, summary });
+    } else {
+      this.callbacks.onComputerActionNotice?.(
+        execResult.error || `Failed: ${summary}`,
+        true
+      );
+      sendResult(
+        {
+          ok: false,
+          error: execResult.error || 'Action failed',
+          needsAccessibility: Boolean(execResult.needsAccessibility),
+        },
+        true
+      );
+    }
+  }
+
   private async teardown(completeServer: boolean): Promise<void> {
+    this.resolvePendingAction(false);
     this.clearTimers();
     this.screen.stop();
 

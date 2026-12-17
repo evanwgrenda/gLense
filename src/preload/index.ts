@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import {
   IPC_CHANNELS,
+  type ComputerAction,
   type GlenseBridge,
   type HighlightTarget,
   type LocalEnvSnapshot,
@@ -75,6 +76,28 @@ const glenseBridge: GlenseBridge = {
       ipcRenderer.removeListener(IPC_CHANNELS.TOGGLE_SESSION, listener);
     };
   },
+
+  onEmergencyStopComputerUse: (cb: () => void) => {
+    const listener = () => {
+      cb();
+    };
+    ipcRenderer.on(IPC_CHANNELS.EMERGENCY_STOP_COMPUTER_USE, listener);
+    return () => {
+      ipcRenderer.removeListener(
+        IPC_CHANNELS.EMERGENCY_STOP_COMPUTER_USE,
+        listener
+      );
+    };
+  },
+
+  checkAccessibility: (prompt?: boolean) =>
+    ipcRenderer.invoke(IPC_CHANNELS.CHECK_ACCESSIBILITY, Boolean(prompt)),
+
+  openAccessibilitySettings: () =>
+    ipcRenderer.invoke(IPC_CHANNELS.OPEN_ACCESSIBILITY_SETTINGS),
+
+  runComputerAction: (action: ComputerAction) =>
+    ipcRenderer.invoke(IPC_CHANNELS.RUN_COMPUTER_ACTION, action),
 
   setHudExpanded: (expanded: boolean) => {
     ipcRenderer.send(IPC_CHANNELS.SET_HUD_EXPANDED, expanded);
