@@ -1106,3 +1106,64 @@ button > span {
 .pending-action-buttons .amber-btn {
   flex: 1;
 }
+
+/* Clean 2-Row Pill Bar Layout (Zero Scrambling) */
+.pill-bar {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  padding: 10px 12px 9px !important;
+}
+
+.pill-row-primary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pill-row-primary .pill-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.pill-row-primary .pill-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.pill-row-modes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(140, 115, 101, 0.16);
+}
+
+.pill-row-modes .context-row {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.cu-inline-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.cu-inline-bar .cu-seg-btn {
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}

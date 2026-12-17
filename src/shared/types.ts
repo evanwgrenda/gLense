@@ -134,6 +134,7 @@ export const IPC_CHANNELS = {
   CHECK_ACCESSIBILITY: 'glense:check-accessibility',
   OPEN_ACCESSIBILITY_SETTINGS: 'glense:open-accessibility-settings',
   RUN_COMPUTER_ACTION: 'glense:run-computer-action',
+  LOG_SESSION_EVENT: 'glense:log-session-event',
   SET_HUD_EXPANDED: 'glense:set-hud-expanded',
   SET_OVERLAY_DISPLAY: 'glense:set-overlay-display',
   QUIT_APP: 'glense:quit-app',
@@ -159,6 +160,12 @@ export interface GlenseBridge {
   checkAccessibility(prompt?: boolean): Promise<boolean>;
   openAccessibilitySettings(): Promise<boolean>;
   runComputerAction(action: ComputerAction): Promise<ComputerActionResult>;
+  logSessionEvent(entry: {
+    kind: 'session_start' | 'session_end' | 'transcript' | 'tool' | 'computer_action' | 'error';
+    role?: 'user' | 'model' | 'system';
+    text: string;
+    meta?: Record<string, unknown>;
+  }): void;
   setHudExpanded(expanded: boolean): void;
   setOverlayDisplay(displayId: string): Promise<void>;
   quitApp(): void;

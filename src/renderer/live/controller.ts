@@ -18,6 +18,7 @@ import {
   GlenseToolExecutor,
   parseComputerActionCall,
 } from './tools';
+import { locateElementOnScreen } from './visionGrounder';
 
 export interface LiveCallbacks {
   onStateChange: (state: LiveSessionState, detail?: string) => void;
@@ -57,6 +58,7 @@ export class GlenseLiveController {
   private readonly toolExecutor: GlenseToolExecutor;
 
   private conn: LiveInteractionConn | null = null;
+  private activeApiKey: string | null = null;
   private state: LiveSessionState = 'idle';
   private muted = false;
   private screenEnabled = true;
@@ -187,6 +189,17 @@ export class GlenseLiveController {
 
       this.toolExecutor.reset();
       this.transcriptRoles.clear();
+      this.activeApiKey = apiKey.trim();
+
+      window.glense.logSessionEvent({
+        kind: 'session_start',
+        text: `Model=${MODEL_ID} Mode=${this.computerUseMode}`,
+        meta: {
+          domain: env.domain,
+          activeApp: env.activeApp,
+          gcloudProject: env.gcloudProject,
+        },
+      });
 
       const ai = new GoogleGenAI({
         apiKey: apiKey.trim(),
@@ -398,18 +411,32 @@ export class GlenseLiveController {
 
       case 'function_call': {
         const toolName = ev.name ?? '';
+        const rawArgs = (ev.arguments ?? {}) as Record<string, unknown>;
         if (COMPUTER_USE_TOOL_NAMES.has(toolName)) {
           void this.handleComputerUseCall(conn, {
             call_id: ev.call_id,
             name: toolName,
-            arguments: (ev.arguments ?? {}) as Record<string, unknown>,
+            arguments: rawArgs,
+          });
+          break;
+        }
+        if (toolName === 'highlight_target') {
+          void this.handleGroundedHighlightCall(conn, {
+            call_id: ev.call_id,
+            name: toolName,
+            arguments: rawArgs,
           });
           break;
         }
         const resultEvent = this.toolExecutor.handleFunctionCall({
           call_id: ev.call_id,
           name: toolName,
-          arguments: ev.arguments,
+          arguments: rawArgs,
+        });
+        window.glense.logSessionEvent({
+          kind: 'tool',
+          text: toolName,
+          meta: rawArgs,
         });
         void conn.send(resultEvent).catch(() => {
           // Socket may have closed before tool response could be sent
@@ -485,11 +512,88 @@ export class GlenseLiveController {
     }
   }
 
+  private async handleGroundedHighlightCall(
+    conn: LiveInteractionConn,
+    call: { call_id?: string; name: string; arguments: Record<string, unknown> }
+  ): Promise<void> {
+    const args = { ...call.arguments };
+    const label = typeof args.label === 'string' ? args.label.trim() : '';
+    let groundedMeta: Record<string, unknown> = { label };
+
+    if (label && this.activeApiKey && this.screenEnabled) {
+      const snapshot = this.screen.captureSnapshotNow(1280, 0.72);
+      if (snapshot) {
+        const box = await locateElementOnScreen(this.activeApiKey, snapshot, label);
+        if (box?.found) {
+          const style = args.style === 'box' || args.style === 'pulse' ? args.style : 'arrow';
+          args.style = style;
+          if (style === 'box') {
+            args.x = box.x;
+            args.y = box.y;
+            args.w = box.w;
+            args.h = box.h;
+          } else {
+            args.x = box.cx;
+            args.y = box.cy;
+          }
+          groundedMeta = {
+            label,
+            grounded: true,
+            latencyMs: box.latencyMs,
+            cx: Math.round(box.cx),
+            cy: Math.round(box.cy),
+          };
+        }
+      }
+    }
+
+    const resultEvent = this.toolExecutor.handleFunctionCall({
+      call_id: call.call_id,
+      name: call.name,
+      arguments: args,
+    });
+    window.glense.logSessionEvent({
+      kind: 'tool',
+      text: 'highlight_target',
+      meta: groundedMeta,
+    });
+    void conn.send(resultEvent).catch(() => {
+      // Ignore if socket closed
+    });
+  }
+
   private async handleComputerUseCall(
     conn: LiveInteractionConn,
     call: { call_id?: string; name: string; arguments: Record<string, unknown> }
   ): Promise<void> {
-    const parsed = parseComputerActionCall(call.name, call.arguments);
+    const args = { ...call.arguments };
+
+    // Fast Flash vision-grounding snap for click_at / scroll_at when a label is provided
+    let groundedInfo: Record<string, unknown> = {};
+    const label = typeof args.label === 'string' ? args.label.trim() : '';
+    if (
+      (call.name === 'click_at' || call.name === 'scroll_at') &&
+      label &&
+      this.activeApiKey &&
+      this.screenEnabled
+    ) {
+      const snapshot = this.screen.captureSnapshotNow(1280, 0.72);
+      if (snapshot) {
+        const box = await locateElementOnScreen(this.activeApiKey, snapshot, label);
+        if (box?.found) {
+          args.x = box.cx;
+          args.y = box.cy;
+          groundedInfo = {
+            grounded: true,
+            latencyMs: box.latencyMs,
+            x: Math.round(box.cx),
+            y: Math.round(box.cy),
+          };
+        }
+      }
+    }
+
+    const parsed = parseComputerActionCall(call.name, args);
     const sendResult = (result: Record<string, unknown>, isError = false) => {
       void conn
         .send({
@@ -577,6 +681,11 @@ export class GlenseLiveController {
     }
 
     const execResult = await window.glense.runComputerAction(action);
+    window.glense.logSessionEvent({
+      kind: 'computer_action',
+      text: `${execResult.ok ? 'OK' : 'FAIL'} ${summary}`,
+      meta: { mode: this.computerUseMode, ...groundedInfo, error: execResult.error },
+    });
     if (execResult.ok) {
       this.callbacks.onComputerActionNotice?.(`✦ Executed: ${summary}`, false);
       sendResult({ ok: true, executed: true, summary });
@@ -597,6 +706,13 @@ export class GlenseLiveController {
   }
 
   private async teardown(completeServer: boolean): Promise<void> {
+    if (this.conn) {
+      window.glense.logSessionEvent({
+        kind: 'session_end',
+        text: completeServer ? 'User stopped session' : 'Session ended',
+      });
+    }
+    this.activeApiKey = null;
     this.resolvePendingAction(false);
     this.clearTimers();
     this.screen.stop();

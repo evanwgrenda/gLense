@@ -12,176 +12,187 @@
   </head>
   <body>
     <div id="hud-root" class="hud-shell" data-state="idle" data-expanded="false">
-      <!-- Compact Always-Visible Pill Bar (NO drag on container — only on .drag-region!) -->
+      <!-- Compact Always-Visible Pill Bar (Clean 2-row layout, drag ONLY on .drag-region) -->
       <header class="pill-bar" id="pill-bar">
-        <!-- Unmistakable Primary Live Voice + Screen Share CTA Button -->
-        <button
-          id="orb-btn"
-          class="live-cta-btn no-drag"
-          type="button"
-          title="Start Live Voice &amp; Screen Share (⌥Space)"
-          aria-label="Toggle gLense Live Screen Share"
-        >
-          <span class="orb-ring" aria-hidden="true"></span>
-          <svg
-            class="cta-icon icon-screen"
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.65"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+        <div class="pill-row-primary">
+          <!-- Unmistakable Primary Live Voice + Screen Share CTA Button -->
+          <button
+            id="orb-btn"
+            class="live-cta-btn no-drag"
+            type="button"
+            title="Start Live Voice &amp; Screen Share (⌥Space)"
+            aria-label="Toggle gLense Live Screen Share"
           >
-            <rect x="2.5" y="3.5" width="15" height="10.5" rx="2" />
-            <path d="M7 16.5h6M10 14v2.5" />
-            <path d="M10 10.75V6.75M8 8.5L10 6.5L12 8.5" />
-          </svg>
-          <span class="orb-spark" id="orb-spark" aria-hidden="true">✦</span>
-          <span class="cta-label" id="cta-label">Share</span>
-        </button>
+            <span class="orb-ring" aria-hidden="true"></span>
+            <svg
+              class="cta-icon icon-screen"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="2.5" y="3.5" width="15" height="10.5" rx="2" />
+              <path d="M7 16.5h6M10 14v2.5" />
+              <path d="M10 10.75V6.75M8 8.5L10 6.5L12 8.5" />
+            </svg>
+            <span class="orb-spark" id="orb-spark" aria-hidden="true">✦</span>
+            <span class="cta-label" id="cta-label">Share</span>
+          </button>
 
-        <!-- Dedicated Non-Interactive Drag Region -->
-        <div class="pill-center drag-region" id="drag-region" title="Drag to move gLense HUD">
-          <div class="pill-top-row">
-            <span class="brand-name">gLense</span>
-            <span class="state-chip" id="state-chip">IDLE</span>
-            <div class="waveform" id="waveform" aria-hidden="true">
-              <span class="wave-bar"></span>
-              <span class="wave-bar"></span>
-              <span class="wave-bar"></span>
-              <span class="wave-bar"></span>
-              <span class="wave-bar"></span>
-              <span class="wave-bar"></span>
-              <span class="wave-bar"></span>
+          <!-- Dedicated Non-Interactive Drag Region -->
+          <div class="pill-center drag-region" id="drag-region" title="Drag to move gLense HUD">
+            <div class="pill-top-row">
+              <span class="brand-name">gLense</span>
+              <span class="state-chip" id="state-chip">IDLE</span>
+              <div class="waveform" id="waveform" aria-hidden="true">
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+              </div>
             </div>
           </div>
 
-          <div class="context-row">
+          <!-- Crisp Clickable Quick Action Buttons (strictly no-drag, 28x28 hit targets) -->
+          <div class="pill-actions no-drag">
+            <button
+              id="mute-btn"
+              class="icon-btn no-drag"
+              type="button"
+              title="Mute Microphone"
+              aria-label="Mute Microphone"
+              aria-pressed="false"
+            >
+              <svg class="icon-mic-on" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="7" y="2.5" width="6" height="9.5" rx="3" />
+                <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0" />
+                <path d="M10 15v2.5M7.5 17.5h5" />
+              </svg>
+              <svg class="icon-mic-off hidden" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 5.5a3 3 0 0 1 6 0v3.2" />
+                <path d="M7 9.5v.2a3 3 0 0 0 4.6 2.5" />
+                <path d="M4.5 9.5a5.5 5.5 0 0 0 9.4 3.9" />
+                <path d="M10 15v2.5M7.5 17.5h5" />
+                <path d="M3 3l14 14" />
+              </svg>
+            </button>
+
+            <button
+              id="pick-screen-btn"
+              class="icon-btn no-drag"
+              type="button"
+              title="Choose Screen to Share"
+              aria-label="Choose Screen to Share"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="3.25" width="11.5" height="8.5" rx="1.6" />
+                <path d="M5.5 14.5h4.5M7.75 11.75v2.75" />
+                <path d="M13.5 6.5h3a1.5 1.5 0 0 1 1.5 1.5v5.5a1.5 1.5 0 0 1-1.5 1.5H11" />
+                <path d="M12.5 17.25h3.5M14.25 15v2.25" />
+              </svg>
+            </button>
+
+            <button
+              id="kill-screen-btn"
+              class="icon-btn no-drag"
+              type="button"
+              title="Kill Screen Share (stop sending screen)"
+              aria-label="Kill Screen Share"
+              aria-pressed="false"
+            >
+              <svg class="icon-screen-kill" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7.2 3.75h8.3a2 2 0 0 1 2 2v6.75a2 2 0 0 1-.42 1.23" />
+                <path d="M13.6 14.25H4.5a2 2 0 0 1-2-2V5.75a2 2 0 0 1 .48-1.3" />
+                <path d="M7.5 16.75h5M10 14.25v2.5" />
+                <path d="M2.75 2.75l14.5 14.5" />
+              </svg>
+            </button>
+
+            <button
+              id="clear-highlights-btn"
+              class="icon-btn no-drag"
+              type="button"
+              title="Clear Screen Highlights"
+              aria-label="Clear Screen Highlights"
+            >
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="10" cy="10" r="6.75" />
+                <path d="M7.5 7.5L12.5 12.5M12.5 7.5L7.5 12.5" />
+              </svg>
+            </button>
+
+            <button
+              id="settings-btn"
+              class="icon-btn no-drag"
+              type="button"
+              title="API Key &amp; Model Settings"
+              aria-label="API Key Settings"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="7.2" cy="10" r="3.4" />
+                <path d="M10.6 10h6.9M15 10v2.4M17.2 10v1.7" />
+              </svg>
+            </button>
+
+            <button
+              id="expand-btn"
+              class="icon-btn no-drag"
+              type="button"
+              title="Expand / Collapse Drawer"
+              aria-label="Toggle Drawer"
+              aria-expanded="false"
+            >
+              <svg class="icon-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5.5 7.75L10 12.25L14.5 7.75" />
+              </svg>
+            </button>
+
+            <button
+              id="quit-btn"
+              class="icon-btn quit-btn no-drag"
+              type="button"
+              title="Quit gLense"
+              aria-label="Quit gLense"
+            >
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5.5 5.5L14.5 14.5M14.5 5.5L5.5 14.5" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Clean Second Row: Active Context (left) + Clear 3-Mode Selector (right) -->
+        <div class="pill-row-modes">
+          <div class="context-row drag-region">
             <span class="context-badge" id="context-badge" title="Active desktop context">
               <span class="context-dot" aria-hidden="true"></span>
               <span id="context-domain">Desktop</span>
             </span>
-            <button
-              id="cu-pill-badge"
-              class="cu-pill-badge no-drag"
-              type="button"
-              data-mode="coach"
-              title="Computer Use Mode: Coach (click to cycle Coach / Confirm / Auto; ⌥Esc emergency stop)"
-            >
-              COACH
-            </button>
             <span class="project-chip hidden" id="project-chip" title="Active gcloud project"></span>
           </div>
-        </div>
 
-        <!-- Crisp Clickable Quick Action Buttons (strictly no-drag, 28x28 hit targets) -->
-        <div class="pill-actions no-drag">
-          <button
-            id="mute-btn"
-            class="icon-btn no-drag"
-            type="button"
-            title="Mute Microphone"
-            aria-label="Mute Microphone"
-            aria-pressed="false"
-          >
-            <svg class="icon-mic-on" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="7" y="2.5" width="6" height="9.5" rx="3" />
-              <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0" />
-              <path d="M10 15v2.5M7.5 17.5h5" />
-            </svg>
-            <svg class="icon-mic-off hidden" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M7 5.5a3 3 0 0 1 6 0v3.2" />
-              <path d="M7 9.5v.2a3 3 0 0 0 4.6 2.5" />
-              <path d="M4.5 9.5a5.5 5.5 0 0 0 9.4 3.9" />
-              <path d="M10 15v2.5M7.5 17.5h5" />
-              <path d="M3 3l14 14" />
-            </svg>
-          </button>
-
-          <button
-            id="pick-screen-btn"
-            class="icon-btn no-drag"
-            type="button"
-            title="Choose Screen to Share"
-            aria-label="Choose Screen to Share"
-            aria-pressed="false"
-          >
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="2" y="3.25" width="11.5" height="8.5" rx="1.6" />
-              <path d="M5.5 14.5h4.5M7.75 11.75v2.75" />
-              <path d="M13.5 6.5h3a1.5 1.5 0 0 1 1.5 1.5v5.5a1.5 1.5 0 0 1-1.5 1.5H11" />
-              <path d="M12.5 17.25h3.5M14.25 15v2.25" />
-            </svg>
-          </button>
-
-          <button
-            id="kill-screen-btn"
-            class="icon-btn no-drag"
-            type="button"
-            title="Kill Screen Share (stop sending screen)"
-            aria-label="Kill Screen Share"
-            aria-pressed="false"
-          >
-            <svg class="icon-screen-kill" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M7.2 3.75h8.3a2 2 0 0 1 2 2v6.75a2 2 0 0 1-.42 1.23" />
-              <path d="M13.6 14.25H4.5a2 2 0 0 1-2-2V5.75a2 2 0 0 1 .48-1.3" />
-              <path d="M7.5 16.75h5M10 14.25v2.5" />
-              <path d="M2.75 2.75l14.5 14.5" />
-            </svg>
-          </button>
-
-          <button
-            id="clear-highlights-btn"
-            class="icon-btn no-drag"
-            type="button"
-            title="Clear Screen Highlights"
-            aria-label="Clear Screen Highlights"
-          >
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="10" cy="10" r="6.75" />
-              <path d="M7.5 7.5L12.5 12.5M12.5 7.5L7.5 12.5" />
-            </svg>
-          </button>
-
-          <button
-            id="settings-btn"
-            class="icon-btn no-drag"
-            type="button"
-            title="API Key &amp; Model Settings"
-            aria-label="API Key Settings"
-            aria-pressed="false"
-          >
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="7.2" cy="10" r="3.4" />
-              <path d="M10.6 10h6.9M15 10v2.4M17.2 10v1.7" />
-            </svg>
-          </button>
-
-          <button
-            id="expand-btn"
-            class="icon-btn no-drag"
-            type="button"
-            title="Expand / Collapse Drawer"
-            aria-label="Toggle Drawer"
-            aria-expanded="false"
-          >
-            <svg class="icon-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5.5 7.75L10 12.25L14.5 7.75" />
-            </svg>
-          </button>
-
-          <button
-            id="quit-btn"
-            class="icon-btn quit-btn no-drag"
-            type="button"
-            title="Quit gLense"
-            aria-label="Quit gLense"
-          >
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5.5 5.5L14.5 14.5M14.5 5.5L5.5 14.5" />
-            </svg>
-          </button>
+          <div class="cu-inline-bar no-drag" role="radiogroup" aria-label="Control Mode">
+            <button id="cu-access-btn" class="text-link-btn hidden no-drag" type="button" title="Open macOS Accessibility Settings">
+              Grant Access
+            </button>
+            <button class="cu-seg-btn is-active no-drag" type="button" data-cu-mode="coach" title="Coach: Point &amp; speak only (never clicks or types)">
+              Coach · Point
+            </button>
+            <button class="cu-seg-btn no-drag" type="button" data-cu-mode="confirm" title="Confirm: Highlights target &amp; asks you to Approve before clicking/typing">
+              Confirm · Ask
+            </button>
+            <button class="cu-seg-btn no-drag" type="button" data-cu-mode="auto" title="Auto: Clicks, types, and scrolls directly (⌥Esc emergency stop)">
+              Auto · Act
+            </button>
+          </div>
         </div>
       </header>
 
@@ -203,27 +214,6 @@
           <div class="pending-action-buttons">
             <button id="approve-action-btn" class="amber-btn no-drag" type="button">✦ Approve</button>
             <button id="reject-action-btn" class="ghost-btn no-drag" type="button">Skip</button>
-          </div>
-        </section>
-
-        <!-- Computer Use Mode Bar -->
-        <section id="cu-mode-section" class="drawer-section cu-mode-section">
-          <div class="section-header">
-            <span class="section-title">✦ COMPUTER USE</span>
-            <button id="cu-access-btn" class="text-link-btn hidden no-drag" type="button" title="Open macOS Accessibility Settings">
-              Grant Access
-            </button>
-          </div>
-          <div class="cu-mode-group" role="radiogroup" aria-label="Computer Use Mode">
-            <button class="cu-seg-btn is-active no-drag" type="button" data-cu-mode="coach" title="Visual pointer only — never touches mouse or keyboard">
-              Coach
-            </button>
-            <button class="cu-seg-btn no-drag" type="button" data-cu-mode="confirm" title="Highlights target and waits for your Approve click before acting">
-              Confirm
-            </button>
-            <button class="cu-seg-btn no-drag" type="button" data-cu-mode="auto" title="Executes clicks, typing, keys, and scroll directly (⌥Esc emergency stop)">
-              Auto
-            </button>
           </div>
         </section>
 

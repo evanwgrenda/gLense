@@ -44,7 +44,6 @@ class GlenseHudApp {
   private readonly stateChip = document.getElementById('state-chip') as HTMLSpanElement;
   private readonly contextDomain = document.getElementById('context-domain') as HTMLSpanElement;
   private readonly contextBadge = document.getElementById('context-badge') as HTMLSpanElement;
-  private readonly cuPillBadge = document.getElementById('cu-pill-badge') as HTMLButtonElement;
   private readonly projectChip = document.getElementById('project-chip') as HTMLSpanElement;
 
   private readonly muteBtn = document.getElementById('mute-btn') as HTMLButtonElement;
@@ -224,12 +223,6 @@ class GlenseHudApp {
     this.clearActionsBtn.addEventListener('click', () => {
       this.actionPills = [];
       this.renderActionPills();
-    });
-
-    this.cuPillBadge.addEventListener('click', () => {
-      const order: ComputerUseMode[] = ['coach', 'confirm', 'auto'];
-      const next = order[(order.indexOf(this.computerUseMode) + 1) % order.length];
-      void this.selectComputerUseMode(next);
     });
 
     for (const btn of this.cuSegBtns) {
@@ -782,20 +775,36 @@ class GlenseHudApp {
       if (trimmed.startsWith(last.text)) {
         last.text = trimmed;
       } else if (/[.!?]["')\]]*$/.test(last.text) && /^[A-Z0-9"'(]/.test(trimmed)) {
-        // Start a fresh entry for the next complete sentence from the same speaker
+        // Persist completed sentence to local session log before starting next sentence
+        window.glense.logSessionEvent({
+          kind: 'transcript',
+          role: last.role,
+          text: last.text,
+        });
         this.transcript.push({ role, text: trimmed });
         if (this.transcript.length > MAX_TRANSCRIPT_ITEMS) {
           this.transcript.shift();
         }
       } else {
-        // Coalesce incremental word/token deltas cleanly into the current sentence
+        // Preserve leading space from model/STT delta tokens (fixes word blending!)
+        const hasLeadingSpace = /^\s/.test(text);
+        const startsWithPunct = /^[.,!?;:)'"\]]/.test(trimmed);
+        const endsWithOpenOrSpace = /[\s\-/'("]$/.test(last.text);
         const needsSpace =
           last.text.length > 0 &&
-          !/[\s\-/'("]$/.test(last.text) &&
-          !/^[\s.,!?;:)'"\]]/.test(text);
+          !endsWithOpenOrSpace &&
+          (hasLeadingSpace || (!startsWithPunct && /[a-zA-Z0-9.,!?;:)]$/.test(last.text) && text === trimmed && text.length > 2));
         last.text = `${last.text}${needsSpace ? ' ' : ''}${trimmed}`.replace(/\s+/g, ' ');
       }
     } else {
+      // Flush previous speaker's completed turn to local session log
+      if (last) {
+        window.glense.logSessionEvent({
+          kind: 'transcript',
+          role: last.role,
+          text: last.text,
+        });
+      }
       this.transcript.push({ role, text: trimmed });
       if (this.transcript.length > MAX_TRANSCRIPT_ITEMS) {
         this.transcript.shift();
@@ -875,8 +884,6 @@ class GlenseHudApp {
 
   private syncComputerUseUi(mode: ComputerUseMode): void {
     this.computerUseMode = mode;
-    this.cuPillBadge.dataset.mode = mode;
-    this.cuPillBadge.textContent = mode.toUpperCase();
     for (const btn of this.cuSegBtns) {
       btn.classList.toggle('is-active', btn.dataset.cuMode === mode);
     }

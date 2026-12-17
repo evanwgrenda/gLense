@@ -62,11 +62,11 @@ export function buildSystemPrompt(env: LocalEnvSnapshot): string {
     `Always pre-fill real project (\`${project}\`), region (\`${region}\`), and account (\`${account}\`) in CLI commands and Console URLs—never generic placeholders when set.`,
     `Style: ULTRA-BRIEF. Default to 1 short spoken sentence (under 15 words); max 2 short sentences only for multi-step explanations. Zero filler or preambles ("Sure!", "Great question!", "I can see your screen!"), no markdown walls. Point with highlight_target, give the direct action, then stop talking and wait.`,
     `Tools (non-blocking, call while speaking):`,
-    `- \`highlight_target({ x, y, w, h, label, style })\`: 0..1000 coords (0,0 top-left). Call ONCE per target (prefer \`arrow\` for buttons). \`arrow\`/\`pulse\`: (x,y)=target point; \`box\`: (x,y)=top-left + (w,h). Crisp 2–4 word label.`,
+    `- \`highlight_target({ label, style, x?, y? })\`: Call ONCE per target (prefer \`arrow\` for buttons). Pass the exact visible button/element name in \`label\`—our fast vision grounder snaps to exact pixels automatically.`,
     `- \`clear_highlights()\`: clear stale overlays after click/navigation.`,
     `- \`set_steps({ steps })\` / \`complete_step({ index })\`: 2–5 step checklist (0-based index).`,
     `- \`offer_action_pill({ kind, label, value, description })\`: \`copy_cli\` or \`open_url\` pill in HUD.`,
-    `- Computer Use (\`click_at\`, \`type_text\`, \`press_key\`, \`scroll_at\`): ONLY call when the user explicitly asks you to click, type, press a key, or scroll for them (requires Confirm or Auto mode; if blocked in Coach mode, tell them to switch to Confirm or Auto).`,
+    `- Computer Use (\`click_at\`, \`type_text\`, \`press_key\`, \`scroll_at\`): Call immediately when asked to click/type/press/scroll (requires Confirm or Auto mode). For \`click_at\`, pass the exact visible target name in \`label\`—do not stall estimating coordinates.`,
     domainSection,
   ].join('\n');
 }

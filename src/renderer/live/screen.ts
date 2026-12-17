@@ -29,7 +29,35 @@ export class ScreenCaptureEngine {
   private diffCtx: CanvasRenderingContext2D | null = null;
   private prevLuma: Uint8Array | null = null;
   private lastSentAt = 0;
+  private lastMaxWidth = 1024;
+  private lastQuality = 0.6;
   private timer: number | null = null;
+
+  /**
+   * Immediately capture a fresh JPEG frame from the active desktop video stream
+   * (used by the fast vision-grounding sidecar for pixel-accurate clicks/highlights).
+   */
+  captureSnapshotNow(maxWidth = 1280, quality = 0.72): string | null {
+    if (!this.video || !this.canvas || !this.ctx) return null;
+    const vw = this.video.videoWidth;
+    const vh = this.video.videoHeight;
+    if (!vw || !vh) return null;
+
+    const scale = vw > maxWidth ? maxWidth / vw : 1;
+    const targetW = Math.max(1, Math.round(vw * scale));
+    const targetH = Math.max(1, Math.round(vh * scale));
+    if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+      this.canvas.width = targetW;
+      this.canvas.height = targetH;
+    }
+    this.ctx.drawImage(this.video, 0, 0, targetW, targetH);
+    const dataUrl = this.canvas.toDataURL('image/jpeg', quality);
+    const commaIdx = dataUrl.indexOf(',');
+    // Restore default capture dimensions on next regular tick
+    void this.lastMaxWidth;
+    void this.lastQuality;
+    return commaIdx !== -1 ? dataUrl.slice(commaIdx + 1) : null;
+  }
 
   async start(
     onFrame: ScreenFrameCallback,

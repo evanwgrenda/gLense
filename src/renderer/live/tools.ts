@@ -47,18 +47,19 @@ export const GLENSE_TOOLS: GlenseInteractionTool[] = [
   {
     type: 'function',
     name: 'highlight_target',
-    description: 'Draw overlay callout at normalized 0..1000 screen coords.',
+    description:
+      'Point at a visible UI element on screen. Pass the exact visible label/description (our fast vision grounder finds exact pixels automatically; x/y are optional fallback).',
     parameters: {
       type: 'object',
       properties: {
-        x: { type: 'number', description: 'X (0..1000)' },
-        y: { type: 'number', description: 'Y (0..1000)' },
-        w: { type: 'number', description: 'Box width (0..1000)' },
-        h: { type: 'number', description: 'Box height (0..1000)' },
-        label: { type: 'string', description: '2-5 word callout label' },
+        label: { type: 'string', description: 'Exact visible button/menu/element name on screen (2-5 words)' },
+        x: { type: 'number', description: 'Optional fallback X (0..1000)' },
+        y: { type: 'number', description: 'Optional fallback Y (0..1000)' },
+        w: { type: 'number', description: 'Optional box width (0..1000)' },
+        h: { type: 'number', description: 'Optional box height (0..1000)' },
         style: { type: 'string', enum: ['arrow', 'box', 'pulse'] },
       },
-      required: ['x', 'y', 'label'],
+      required: ['label'],
     },
   },
   {
@@ -120,17 +121,18 @@ export const GLENSE_TOOLS: GlenseInteractionTool[] = [
   {
     type: 'function',
     name: 'click_at',
-    description: 'Click at normalized 0..1000 screen coords (requires Confirm or Auto mode).',
+    description:
+      'Click a visible UI element on screen (Confirm/Auto mode). Pass the exact visible label/description — our fast vision grounder snaps to exact pixel coordinates automatically.',
     parameters: {
       type: 'object',
       properties: {
-        x: { type: 'number', description: 'X (0..1000)' },
-        y: { type: 'number', description: 'Y (0..1000)' },
+        label: { type: 'string', description: 'Exact visible text or description of the button/link/icon to click' },
+        x: { type: 'number', description: 'Optional fallback X (0..1000)' },
+        y: { type: 'number', description: 'Optional fallback Y (0..1000)' },
         button: { type: 'string', enum: ['left', 'right'] },
         clicks: { type: 'integer', description: '1 or 2' },
-        label: { type: 'string', description: 'Short label of target being clicked' },
       },
-      required: ['x', 'y', 'label'],
+      required: ['label'],
     },
   },
   {

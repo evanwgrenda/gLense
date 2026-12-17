@@ -1,8 +1,8 @@
 import { BrowserWindow, screen, session } from 'electron';
 import path from 'node:path';
 
-export const HUD_COLLAPSED_SIZE = { width: 492, height: 100 } as const;
-export const HUD_EXPANDED_SIZE = { width: 492, height: 520 } as const;
+export const HUD_COLLAPSED_SIZE = { width: 524, height: 118 } as const;
+export const HUD_EXPANDED_SIZE = { width: 524, height: 560 } as const;
 const HUD_MARGIN = 20;
 
 let activeOverlayWindow: BrowserWindow | null = null;
@@ -71,6 +71,8 @@ export function createOverlayWindow(): BrowserWindow {
   );
   overlayWin.setIgnoreMouseEvents(true);
   overlayWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  // Exclude overlay from desktopCapturer so Gemini sees cleanly through highlights
+  overlayWin.setContentProtection(true);
 
   activeOverlayWindow = overlayWin;
   activeOverlayDisplayId = String(primaryDisplay.id);
@@ -147,6 +149,8 @@ export function createHudWindow(): BrowserWindow {
     1
   );
   hudWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  // Exclude HUD from desktopCapturer so Gemini sees right behind gLense's window
+  hudWin.setContentProtection(true);
 
   void hudWin.loadFile(getRendererHtmlPath('hud'));
 

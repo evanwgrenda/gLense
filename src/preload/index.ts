@@ -99,6 +99,10 @@ const glenseBridge: GlenseBridge = {
   runComputerAction: (action: ComputerAction) =>
     ipcRenderer.invoke(IPC_CHANNELS.RUN_COMPUTER_ACTION, action),
 
+  logSessionEvent: (entry) => {
+    ipcRenderer.send(IPC_CHANNELS.LOG_SESSION_EVENT, entry);
+  },
+
   setHudExpanded: (expanded: boolean) => {
     ipcRenderer.send(IPC_CHANNELS.SET_HUD_EXPANDED, expanded);
   },

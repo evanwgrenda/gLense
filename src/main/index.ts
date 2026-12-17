@@ -22,6 +22,7 @@ import {
   openAccessibilitySettings,
   runComputerAction,
 } from './computerUse';
+import { appendSessionLog, type SessionLogEntry } from './sessionLog';
 import {
   clearApiKey,
   getApiKey,
@@ -246,6 +247,12 @@ function registerIpcHandlers(): void {
       return runComputerAction(action);
     }
   );
+
+  ipcMain.on(IPC_CHANNELS.LOG_SESSION_EVENT, (_event, entry: SessionLogEntry) => {
+    if (entry && typeof entry.text === 'string') {
+      appendSessionLog(entry);
+    }
+  });
 
   ipcMain.on(IPC_CHANNELS.SET_HUD_EXPANDED, (_event, expanded: boolean) => {
     if (hudWindow && !hudWindow.isDestroyed()) {
