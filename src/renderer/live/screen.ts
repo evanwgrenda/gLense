@@ -37,7 +37,7 @@ export class ScreenCaptureEngine {
    * Immediately capture a fresh JPEG frame from the active desktop video stream
    * (used by the fast vision-grounding sidecar for pixel-accurate clicks/highlights).
    */
-  captureSnapshotNow(maxWidth = 1280, quality = 0.72): string | null {
+  captureSnapshotNow(maxWidth = 768, quality = 0.55): string | null {
     if (!this.video || !this.canvas || !this.ctx) return null;
     const vw = this.video.videoWidth;
     const vh = this.video.videoHeight;

@@ -107,6 +107,20 @@ export interface ComputerActionResult {
   needsAccessibility?: boolean;
 }
 
+export interface UiElementMatch {
+  found: boolean;
+  cx?: number;
+  cy?: number;
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+  title?: string;
+  role?: string;
+  score?: number;
+  latencyMs: number;
+}
+
 export interface DesktopSourceInfo {
   id: string;
   name: string;
@@ -134,6 +148,7 @@ export const IPC_CHANNELS = {
   CHECK_ACCESSIBILITY: 'glense:check-accessibility',
   OPEN_ACCESSIBILITY_SETTINGS: 'glense:open-accessibility-settings',
   RUN_COMPUTER_ACTION: 'glense:run-computer-action',
+  FIND_UI_ELEMENT: 'glense:find-ui-element',
   LOG_SESSION_EVENT: 'glense:log-session-event',
   SET_HUD_EXPANDED: 'glense:set-hud-expanded',
   SET_OVERLAY_DISPLAY: 'glense:set-overlay-display',
@@ -160,6 +175,7 @@ export interface GlenseBridge {
   checkAccessibility(prompt?: boolean): Promise<boolean>;
   openAccessibilitySettings(): Promise<boolean>;
   runComputerAction(action: ComputerAction): Promise<ComputerActionResult>;
+  findUiElement(query: string): Promise<UiElementMatch>;
   logSessionEvent(entry: {
     kind: 'session_start' | 'session_end' | 'transcript' | 'tool' | 'computer_action' | 'error';
     role?: 'user' | 'model' | 'system';

@@ -99,6 +99,9 @@ const glenseBridge: GlenseBridge = {
   runComputerAction: (action: ComputerAction) =>
     ipcRenderer.invoke(IPC_CHANNELS.RUN_COMPUTER_ACTION, action),
 
+  findUiElement: (query: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.FIND_UI_ELEMENT, query),
+
   logSessionEvent: (entry) => {
     ipcRenderer.send(IPC_CHANNELS.LOG_SESSION_EVENT, entry);
   },

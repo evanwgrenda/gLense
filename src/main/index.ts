@@ -19,6 +19,7 @@ import {
 } from '../shared/types';
 import {
   checkAccessibilityPermission,
+  findUiElement,
   openAccessibilitySettings,
   runComputerAction,
 } from './computerUse';
@@ -245,6 +246,13 @@ function registerIpcHandlers(): void {
     IPC_CHANNELS.RUN_COMPUTER_ACTION,
     (_event, action: ComputerAction) => {
       return runComputerAction(action);
+    }
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.FIND_UI_ELEMENT,
+    (_event, query: string) => {
+      return findUiElement(query);
     }
   );
 

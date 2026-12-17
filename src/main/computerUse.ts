@@ -2,7 +2,11 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { shell } from 'electron';
-import type { ComputerAction, ComputerActionResult } from '../shared/types';
+import type {
+  ComputerAction,
+  ComputerActionResult,
+  UiElementMatch,
+} from '../shared/types';
 import { getActiveOverlayDisplayBounds } from './windows';
 
 function getHelperBinaryPath(): string {
@@ -14,7 +18,10 @@ function clampCoord(v: number): number {
   return Math.max(0, Math.min(1000, v));
 }
 
-function execHelper(args: string[]): Promise<{ stdout: string; stderr: string; code: number }> {
+function execHelper(
+  args: string[],
+  timeoutMs = 6000
+): Promise<{ stdout: string; stderr: string; code: number }> {
   return new Promise((resolve) => {
     const binPath = getHelperBinaryPath();
     if (process.platform !== 'darwin' || !fs.existsSync(binPath)) {
@@ -26,7 +33,7 @@ function execHelper(args: string[]): Promise<{ stdout: string; stderr: string; c
       return;
     }
 
-    execFile(binPath, args, { timeout: 6000 }, (err, stdout, stderr) => {
+    execFile(binPath, args, { timeout: timeoutMs }, (err, stdout, stderr) => {
       if (err) {
         const code = typeof (err as { code?: unknown }).code === 'number'
           ? Number((err as { code?: unknown }).code)
@@ -128,4 +135,64 @@ export async function runComputerAction(
     };
   }
   return { ok: true };
+}
+
+export async function findUiElement(query: string): Promise<UiElementMatch> {
+  const started = Date.now();
+  const trimmed = typeof query === 'string' ? query.trim() : '';
+  if (!trimmed || process.platform !== 'darwin') {
+    return { found: false, latencyMs: Date.now() - started };
+  }
+
+  const bounds = getActiveOverlayDisplayBounds();
+  const res = await execHelper(
+    [
+      'find-ui',
+      trimmed,
+      String(bounds.x),
+      String(bounds.y),
+      String(bounds.width),
+      String(bounds.height),
+    ],
+    600
+  );
+
+  if (res.code !== 0 || !res.stdout.trim()) {
+    return { found: false, latencyMs: Date.now() - started };
+  }
+
+  try {
+    const parsed = JSON.parse(res.stdout.trim()) as Partial<UiElementMatch>;
+    if (
+      parsed.found === true &&
+      typeof parsed.cx === 'number' &&
+      typeof parsed.cy === 'number'
+    ) {
+      return {
+        found: true,
+        cx: parsed.cx,
+        cy: parsed.cy,
+        x: typeof parsed.x === 'number' ? parsed.x : parsed.cx,
+        y: typeof parsed.y === 'number' ? parsed.y : parsed.cy,
+        w: typeof parsed.w === 'number' ? parsed.w : 10,
+        h: typeof parsed.h === 'number' ? parsed.h : 10,
+        title: typeof parsed.title === 'string' ? parsed.title : trimmed,
+        role: typeof parsed.role === 'string' ? parsed.role : undefined,
+        score: typeof parsed.score === 'number' ? parsed.score : undefined,
+        latencyMs:
+          typeof parsed.latencyMs === 'number'
+            ? parsed.latencyMs
+            : Date.now() - started,
+      };
+    }
+    return {
+      found: false,
+      latencyMs:
+        typeof parsed.latencyMs === 'number'
+          ? parsed.latencyMs
+          : Date.now() - started,
+    };
+  } catch {
+    return { found: false, latencyMs: Date.now() - started };
+  }
 }

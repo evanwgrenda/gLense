@@ -18,7 +18,7 @@ import {
   GlenseToolExecutor,
   parseComputerActionCall,
 } from './tools';
-import { locateElementOnScreen } from './visionGrounder';
+import { locateElementHybrid } from './visionGrounder';
 
 export interface LiveCallbacks {
   onStateChange: (state: LiveSessionState, detail?: string) => void;
@@ -520,30 +520,32 @@ export class GlenseLiveController {
     const label = typeof args.label === 'string' ? args.label.trim() : '';
     let groundedMeta: Record<string, unknown> = { label };
 
-    if (label && this.activeApiKey && this.screenEnabled) {
-      const snapshot = this.screen.captureSnapshotNow(1280, 0.72);
-      if (snapshot) {
-        const box = await locateElementOnScreen(this.activeApiKey, snapshot, label);
-        if (box?.found) {
-          const style = args.style === 'box' || args.style === 'pulse' ? args.style : 'arrow';
-          args.style = style;
-          if (style === 'box') {
-            args.x = box.x;
-            args.y = box.y;
-            args.w = box.w;
-            args.h = box.h;
-          } else {
-            args.x = box.cx;
-            args.y = box.cy;
-          }
-          groundedMeta = {
-            label,
-            grounded: true,
-            latencyMs: box.latencyMs,
-            cx: Math.round(box.cx),
-            cy: Math.round(box.cy),
-          };
+    if (label && this.screenEnabled) {
+      const box = await locateElementHybrid(
+        this.activeApiKey,
+        label,
+        () => this.screen.captureSnapshotNow(768, 0.55)
+      );
+      if (box?.found) {
+        const style = args.style === 'box' || args.style === 'pulse' ? args.style : 'arrow';
+        args.style = style;
+        if (style === 'box') {
+          args.x = box.x;
+          args.y = box.y;
+          args.w = box.w;
+          args.h = box.h;
+        } else {
+          args.x = box.cx;
+          args.y = box.cy;
         }
+        groundedMeta = {
+          label,
+          grounded: true,
+          tier: box.tier ?? 'vision',
+          latencyMs: box.latencyMs,
+          cx: Math.round(box.cx),
+          cy: Math.round(box.cy),
+        };
       }
     }
 
@@ -568,28 +570,30 @@ export class GlenseLiveController {
   ): Promise<void> {
     const args = { ...call.arguments };
 
-    // Fast Flash vision-grounding snap for click_at / scroll_at when a label is provided
+    // Two-tier grounding snap (Tier-1 native AXUIElement -> Tier-2 Flash vision) for click_at / scroll_at
     let groundedInfo: Record<string, unknown> = {};
     const label = typeof args.label === 'string' ? args.label.trim() : '';
     if (
       (call.name === 'click_at' || call.name === 'scroll_at') &&
       label &&
-      this.activeApiKey &&
       this.screenEnabled
     ) {
-      const snapshot = this.screen.captureSnapshotNow(1280, 0.72);
-      if (snapshot) {
-        const box = await locateElementOnScreen(this.activeApiKey, snapshot, label);
-        if (box?.found) {
-          args.x = box.cx;
-          args.y = box.cy;
-          groundedInfo = {
-            grounded: true,
-            latencyMs: box.latencyMs,
-            x: Math.round(box.cx),
-            y: Math.round(box.cy),
-          };
-        }
+      const box = await locateElementHybrid(
+        this.activeApiKey,
+        label,
+        () => this.screen.captureSnapshotNow(768, 0.55)
+      );
+      if (box?.found) {
+        args.x = box.cx;
+        args.y = box.cy;
+        groundedInfo = {
+          label,
+          grounded: true,
+          tier: box.tier ?? 'vision',
+          latencyMs: box.latencyMs,
+          cx: Math.round(box.cx),
+          cy: Math.round(box.cy),
+        };
       }
     }
 
