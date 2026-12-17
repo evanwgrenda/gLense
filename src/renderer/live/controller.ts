@@ -259,8 +259,8 @@ export class GlenseLiveController {
       },
       {
         fps: 1,
-        maxWidth: 1280,
-        quality: 0.72,
+        maxWidth: 1024,
+        quality: 0.6,
         sourceId: this.selectedSourceId,
       }
     );

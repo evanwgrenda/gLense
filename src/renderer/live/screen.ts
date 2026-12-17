@@ -38,8 +38,8 @@ export class ScreenCaptureEngine {
     this.stop();
 
     const fps = options.fps ?? 1;
-    const maxWidth = options.maxWidth ?? 1280;
-    const quality = options.quality ?? 0.72;
+    const maxWidth = options.maxWidth ?? 1024;
+    const quality = options.quality ?? 0.6;
     const diffRatioThreshold = options.diffRatioThreshold ?? 0.006;
     const keepaliveMs = options.keepaliveMs ?? 12000;
 
