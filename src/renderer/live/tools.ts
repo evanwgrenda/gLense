@@ -47,37 +47,17 @@ export const GLENSE_TOOLS: GlenseInteractionTool[] = [
   {
     type: 'function',
     name: 'highlight_target',
-    description:
-      'Draw a visual callout on the user screen overlay at normalized 0..1000 coordinates to point out a UI element, button, menu, or panel.',
+    description: 'Draw overlay callout at normalized 0..1000 screen coords.',
     behavior: 'non_blocking',
     parameters: {
       type: 'object',
       properties: {
-        x: {
-          type: 'number',
-          description: 'Normalized horizontal coordinate (0..1000, left to right).',
-        },
-        y: {
-          type: 'number',
-          description: 'Normalized vertical coordinate (0..1000, top to bottom).',
-        },
-        w: {
-          type: 'number',
-          description: 'Optional normalized box width (0..1000).',
-        },
-        h: {
-          type: 'number',
-          description: 'Optional normalized box height (0..1000).',
-        },
-        label: {
-          type: 'string',
-          description: 'Short label displayed next to the callout.',
-        },
-        style: {
-          type: 'string',
-          enum: ['arrow', 'box', 'pulse'],
-          description: 'Visual callout style: arrow, box, or pulse.',
-        },
+        x: { type: 'number', description: 'X (0..1000)' },
+        y: { type: 'number', description: 'Y (0..1000)' },
+        w: { type: 'number', description: 'Box width (0..1000)' },
+        h: { type: 'number', description: 'Box height (0..1000)' },
+        label: { type: 'string', description: '2-5 word callout label' },
+        style: { type: 'string', enum: ['arrow', 'box', 'pulse'] },
       },
       required: ['x', 'y', 'label'],
     },
@@ -85,40 +65,26 @@ export const GLENSE_TOOLS: GlenseInteractionTool[] = [
   {
     type: 'function',
     name: 'clear_highlights',
-    description: 'Remove all active visual callouts from the screen overlay.',
+    description: 'Clear all overlay callouts.',
     behavior: 'non_blocking',
-    parameters: {
-      type: 'object',
-      properties: {},
-    },
+    parameters: { type: 'object', properties: {} },
   },
   {
     type: 'function',
     name: 'set_steps',
-    description:
-      'Set or replace the step-by-step coaching checklist displayed in the HUD.',
+    description: 'Set HUD step checklist.',
     behavior: 'non_blocking',
     parameters: {
       type: 'object',
       properties: {
         steps: {
           type: 'array',
-          description: 'Ordered list of concise actionable steps.',
           items: {
             type: 'object',
             properties: {
-              id: {
-                type: 'string',
-                description: 'Optional unique identifier for the step.',
-              },
-              text: {
-                type: 'string',
-                description: 'Short description of the step.',
-              },
-              done: {
-                type: 'boolean',
-                description: 'Whether the step is already completed.',
-              },
+              id: { type: 'string' },
+              text: { type: 'string' },
+              done: { type: 'boolean' },
             },
             required: ['text'],
           },
@@ -130,16 +96,12 @@ export const GLENSE_TOOLS: GlenseInteractionTool[] = [
   {
     type: 'function',
     name: 'complete_step',
-    description:
-      'Mark a step in the coaching checklist as completed by its 0-based index.',
+    description: 'Mark checklist step done by 0-based index.',
     behavior: 'non_blocking',
     parameters: {
       type: 'object',
       properties: {
-        index: {
-          type: 'integer',
-          description: 'Zero-based index of the step to mark done.',
-        },
+        index: { type: 'integer' },
       },
       required: ['index'],
     },
@@ -147,29 +109,15 @@ export const GLENSE_TOOLS: GlenseInteractionTool[] = [
   {
     type: 'function',
     name: 'offer_action_pill',
-    description:
-      'Show a one-click action pill in the HUD to copy a CLI command or open a documentation/console URL.',
+    description: 'Show one-click Copy CLI or Open URL pill in HUD.',
     behavior: 'non_blocking',
     parameters: {
       type: 'object',
       properties: {
-        kind: {
-          type: 'string',
-          enum: ['copy_cli', 'open_url'],
-          description: 'Action type: copy_cli or open_url.',
-        },
-        label: {
-          type: 'string',
-          description: 'Short button label for the pill.',
-        },
-        value: {
-          type: 'string',
-          description: 'The CLI command to copy or the URL to open.',
-        },
-        description: {
-          type: 'string',
-          description: 'Optional brief explanation of what the action does.',
-        },
+        kind: { type: 'string', enum: ['copy_cli', 'open_url'] },
+        label: { type: 'string' },
+        value: { type: 'string', description: 'CLI command or URL' },
+        description: { type: 'string' },
       },
       required: ['kind', 'label', 'value'],
     },
